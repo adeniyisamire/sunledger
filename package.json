@@ -1,0 +1,34 @@
+{
+  "name": "sunledger",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "svelte-check --fail-on-warnings && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "e2e": "playwright test --grep-invert @live",
+    "e2e:live": "playwright test --grep @live"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/d3-geo": "^3.1.1",
+    "@types/geojson": "^7946.0.16",
+    "@types/node": "^26.6.12",
+    "@types/topojson-client": "^3.1.5",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "d3-geo": "^3.1.2",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  }
+}
