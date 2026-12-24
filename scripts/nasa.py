@@ -4,7 +4,10 @@ public/nasa.png   NASA POWER long-term monthly averages on a one-degree grid, tw
                   Red: sunlight on flat ground with real cloud, 0.04 kWh/m2 a day per step (CERES SYN1deg).
                   Green: air temperature, half a degree C per step, starting at -70 (MERRA-2, averaged to one degree).
                   Blue: cloud cover, half a percent per step (CERES SYN1deg).
-src/lib/cities.json  Cities of 50,000 people or more, from GeoNames (CC BY 4.0).
+src/lib/cities.json  Cities of 50,000 people or more, from GeoNames (CC BY 4.0). The last number is how much warmer, in tenths of
+                  a degree, NASA's own half-degree cell is than the one-degree average. It matters in mountains.
+
+Then run: npx tsx scripts/citysun.ts
 """
 import csv, datetime, io, json, zipfile
 import numpy as np, requests, xarray as xr
@@ -53,15 +56,10 @@ with zipfile.ZipFile(io.BytesIO(get("cities15000.zip").content)) as z:
         if int(x[14]) >= 50000 and x[7] not in ("PPLX", "PPLH", "PPLQ", "PPLW", "PPLCH"):
             rows.append([x[1], x[8], round(float(x[4]), 2), round(float(x[5]), 2), int(x[14]), int(x[16]), areas.get(f"{x[8]}.{x[10]}", ""), x[17]])
 rows.sort(key=lambda r: -r[4])
+near = T.sel(lat=xr.DataArray([r[2] for r in rows], dims="c"), lon=xr.DataArray([r[3] for r in rows], dims="c"), method="nearest").mean(T.dims[0]).values
+wide = T1.mean(0)
+warm = [int(round(10 * (near[i] - wide[min(179, int(90 - r[2])), min(359, int(r[3] + 180))]))) for i, r in enumerate(rows)]
+print("CHECK city warmth", max(warm), min(warm), sum(abs(w) > 10 for w in warm), [(r[0], w) for r, w in zip(rows, warm) if r[0] in ("Quito", "Denver", "Seattle")])
 zones = sorted({r[7] for r in rows})
-json.dump({"made": datetime.date.today().isoformat(), "zones": zones, "rows": [[*r[:7], zones.index(r[7])] for r in rows]}, open("src/lib/cities.json", "w"), ensure_ascii=False, separators=(",", ":"))
+json.dump({"made": datetime.date.today().isoformat(), "zones": zones, "rows": [[*r[:7], zones.index(r[7]), w] for r, w in zip(rows, warm)]}, open("src/lib/cities.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print("CITIES", len(rows), sum(r[4] >= 100000 for r in rows), rows[:2], [r for r in rows if r[0] in ("Sammamish", "Ile-Ife", "Ife")])
-
-# Close-up pictures from NASA's image service, to see which are worth showing.
-W = "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi"
-import os; os.makedirs("look", exist_ok=True)
-for layer in ["BlueMarble_NextGeneration", "BlueMarble_ShadedRelief", "VIIRS_Black_Marble", "Landsat_WELD_CorrectedReflectance_TrueColor_Global_Annual", "HLS_S30_Nadir_BRDF_Adjusted_Reflectance"]:
-    for name, a, o in [("seattle", 47.61, -122.33), ("lagos", 6.45, 3.39)]:
-        h = 1.5; r = requests.get(W, params=dict(SERVICE="WMS", REQUEST="GetMap", VERSION="1.3.0", LAYERS=layer, CRS="EPSG:4326", BBOX=f"{a-h},{o-h},{a+h},{o+h}", WIDTH=512, HEIGHT=512, FORMAT="image/jpeg"), headers={"Origin": "https://example.org"}, timeout=90)
-        print("GIBS", layer, name, r.status_code, r.headers.get("content-type"), r.headers.get("access-control-allow-origin"), len(r.content))
-        if "image" in r.headers.get("content-type", ""): open(f"look/{layer}-{name}.jpg", "wb").write(r.content)
