@@ -1,0 +1,23 @@
+name: Real roof
+description: Share a year of real output from solar panels you own or have permission to share.
+title: Real roof
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This post is **public**, and shows your GitHub name. Don't add an address, a full name or a photo.
+        If the panels belong to a parent, school or company, ask them first. If you're under 13, ask an adult to post it.
+  - { type: input, id: place, attributes: { label: "Place, rounded", description: "Latitude and longitude to the nearest half degree, about 50 km. Never your exact spot.", placeholder: "47.5, -122" }, validations: { required: true } }
+  - { type: input, id: country, attributes: { label: "Country" }, validations: { required: true } }
+  - { type: input, id: kw, attributes: { label: "Size in kW" }, validations: { required: true } }
+  - { type: input, id: tilt, attributes: { label: "Slope in degrees", description: "0 is flat, 90 is a wall." }, validations: { required: true } }
+  - { type: input, id: facing, attributes: { label: "Compass bearing", description: "0 north, 90 east, 180 south, 270 west." }, validations: { required: true } }
+  - { type: input, id: year, attributes: { label: "Year" }, validations: { required: true } }
+  - { type: input, id: kwh, attributes: { label: "Output that year in kWh", description: "From the inverter's app or meter, for the whole year." }, validations: { required: true } }
+  - { type: input, id: shaded, attributes: { label: "Shaded for part of the day", description: "Yes or No" }, validations: { required: true } }
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Permission
+      options:
+        - { label: "I may share this, and it can be published as open data under CC BY 4.0.", required: true }

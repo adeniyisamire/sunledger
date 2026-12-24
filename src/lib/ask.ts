@@ -6,10 +6,11 @@
 import { direction, whole } from './advice';
 import type { Place, Weather } from './climate';
 import { countries, countryName, findPlaces, type Country } from './geo';
+import { ENOUGH, summary, type Roof } from './roofs';
 import { everyAngle, produce } from './solar';
 
 export interface Effects { highlight: (iso: string[]) => void; visit: (p: Place, w: Weather, kw: number, tilt: number, facing: number) => void }
-export interface World { weather: (p: Place, sunPerDay?: number) => Promise<Weather>; effects: Effects }
+export interface World { roofs?: Roof[]; weather: (p: Place, sunPerDay?: number) => Promise<Weather>; effects: Effects }
 export interface Tool { name: string; description: string; inputSchema: object; execute: (input: any) => Promise<any> }
 export interface Answer { text: string; used: string[]; ai: boolean }
 
@@ -73,6 +74,8 @@ export function makeTools(world: World): Tool[] {
         return { rows: ok.map(row), not_found: found.filter((c: any) => typeof c === 'string') };
       } },
     { name: 'estimate_solar', description: 'Estimate yearly output of a solar array in a city, or the size needed to match a yearly use. Runs Sunledger’s tested model. If it says NASA cannot be reached, call again with sun_per_day set to the place’s typical all-weather sunlight on flat ground.', inputSchema: { type: 'object', properties: { place: { type: 'string', description: 'City and country, or "lat, lon"' }, kw: { type: 'number' }, tilt: { type: 'number' }, facing: { type: 'number', description: 'compass bearing, 180 is south' }, losses_percent: { type: 'number' }, yearly_use_kwh: { type: 'number', description: 'give this to get the size that matches it' }, sun_per_day: { type: 'number', description: 'kWh per m2 per day' } }, required: ['place'] }, execute: estimate },
+    { name: 'real_roofs', description: 'How Sunledger’s estimates compare with real output that people have shared. Use for questions about accuracy.', inputSchema: { type: 'object', properties: {} },
+      execute: async () => { const s = summary(world.roofs ?? []); return { roofs_shared: s.count, unshaded_roofs: s.open, roofs_needed: ENOUGH, enough_to_judge: s.ready, middle_share_of_estimate: s.middle, middle_half_from: s.low, middle_half_to: s.high, simulation_check: 'Within 3.3% over a year of an hourly simulation at two US sites; single months up to 26% off.' }; } },
   ];
 }
 
@@ -97,6 +100,10 @@ export async function answerByRules(question: string, tools: Tool[]): Promise<An
     }
     if (!named.length) return { ai: false, used: [], text: 'Which city? Try “How much would 6 kW make in Phoenix?”, or give latitude and longitude.' };
   }
+  if (/\b(accura\w*|trust|reliab\w*|real roofs?|how (?:right|good|close|sure))\b/.test(low)) {
+    const r = await run('real_roofs', {});
+    return { ai: false, used: ['Real roofs'], text: `${r.enough_to_judge ? `On ${r.unshaded_roofs} real unshaded roofs, the middle result was ${Math.round(r.middle_share_of_estimate * 100)}% of the estimate, and half fell between ${Math.round(r.middle_half_from * 100)}% and ${Math.round(r.middle_half_to * 100)}%.` : `Not enough real roofs have been shared to say: ${r.unshaded_roofs} of the ${r.roofs_needed} needed.`} Against a detailed simulation at two US sites it was within 3.3% over a year, though single months were up to 26% off.` };
+  }
   const by: By = /\b(grow|growing|growth|fastest|rising|increase)/.test(low) ? 'growth' : /\b(per person|per capita|each person)\b/.test(low) ? 'per_person' : /\b(carbon|clean|dirt|emission|co2)/.test(low) ? 'grid_carbon' : /\b(total|produce|largest|biggest|most solar (?:power|electricity|energy)|makes? the most)\b/.test(low) ? 'total' : 'share';
   if (named.length) {
     const r = await run('country_facts', { names: named.slice(0, 6).map((c) => c.name) });
@@ -119,7 +126,7 @@ export const RULES = `You are the assistant inside Sunledger, a solar map. Answe
 
 /** Asks Claude, which reads the question and calls the tools. `sample` comes from the claude.ai page. */
 export async function answerByClaude(sample: any, question: string, history: { q: string; a: string }[], tools: Tool[], onText: (t: string) => void, signal: AbortSignal): Promise<Answer> {
-  const used = new Set<string>(), label: Record<string, string> = { rank_countries: 'Country data', country_facts: 'Country data', estimate_solar: 'Solar estimate' };
+  const used = new Set<string>(), label: Record<string, string> = { rank_countries: 'Country data', country_facts: 'Country data', estimate_solar: 'Solar estimate', real_roofs: 'Real roofs' };
   const wrapped = tools.map((t) => ({ ...t, execute: async (i: any) => { const r = await t.execute(i); used.add(label[t.name]); return r; } }));
   const talk = history.slice(-4).flatMap((h) => [{ role: 'user', content: h.q }, { role: 'assistant', content: h.a }]);
   const r = await sample([...talk, { role: 'user', content: `${RULES}\n\nQuestion: ${question}` }], { tools: wrapped, signal, modelTier: 'default', onText: (x: { text: string }) => onText(x.text) });

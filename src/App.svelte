@@ -5,6 +5,9 @@
   import Bars from './Bars.svelte';
   import Dome from './Dome.svelte';
   import Lines from './Lines.svelte';
+  import Roofs from './Roofs.svelte';
+  import roofData from './lib/roofs.json';
+  import { summary, type Roof } from './lib/roofs';
   import { advise, direction, MONTH, whole } from './lib/advice';
   import { makeTools } from './lib/ask';
   import { cell as sunCell, clearSky, GRID, loadClearSky, yearly } from './lib/clearsky';
@@ -18,6 +21,10 @@
   const files = (window as any).SUNLEDGER_FILES as Record<string, string> | undefined;
   const file = (n: string) => files?.[n] ?? import.meta.env.BASE_URL + n;
   const inClaude = !!(window as any).claude?.use;
+
+  const roofs = ((window as any).SUNLEDGER_ROOFS ?? roofData) as Roof[], known = summary(roofs);
+  // The public website turns this on when it is built. See .github/workflows/publish.yml.
+  const sharing = import.meta.env.VITE_SHARING === 'on' || (window as any).SUNLEDGER_SHARING === true;
 
   // ---- the estimate ----
   let place = $state<Place>(EXAMPLE.place), weather = $state.raw<Weather>(EXAMPLE.weather);
@@ -80,7 +87,7 @@
   // ---- the globe ----
   type Layer = 'share' | 'sun' | 'photo';
   let layer = $state<Layer>('share'), year = $state(2025), month = $state(new Date().getMonth()), playing = $state(false), skyReady = $state(false);
-  let tab = $state<'array' | 'money' | 'countries' | 'about'>('array'), askOpen = $state(innerWidth >= 1240), panelOpen = $state(true);
+  let tab = $state<'array' | 'money' | 'roofs' | 'countries' | 'about'>('array'), askOpen = $state(innerWidth >= 1240), panelOpen = $state(true);
   let prompt = $state(''), lit = $state<string[]>([]), card = $state<{ lat: number; lon: number; name: string; c?: Country } | null>(null), tip = $state<{ x: number; y: number; text: string } | null>(null);
   let stage: HTMLElement, labels: HTMLElement, globe: Globe | null = null, ready = $state(false), noGlobe = $state(false), wide = $state(innerWidth);
 
@@ -135,6 +142,7 @@
     if (!ready) return;
     const pins: Pin[] = [{ lat: place.lat, lon: place.lon, text: place.name.split(',')[0], main: true }];
     for (const [i, iso] of lit.entries()) { const m = middle(iso); if (m) pins.push({ ...m, text: `${lit.length > 3 ? `${i + 1}. ` : ''}${countryName(iso)}` }); }
+    if (tab === 'roofs') for (const r of roofs) pins.push({ lat: r.lat, lon: r.lon, text: `${Math.round((100 * r.kwh) / r.estimate)}%` });
     globe!.setPins(pins);
   });
   $effect(() => { void [panelOpen, askOpen, wide]; if (ready) globe!.frameIn(...room()); });
@@ -147,6 +155,7 @@
   function setLayer(l: Layer) { layer = l; playing = false; if (l !== 'share') lit = []; }
 
   const tools = makeTools({
+    roofs,
     weather: weatherFor,
     effects: {
       highlight: (iso) => { layer = 'share'; playing = false; year = 2025; lit = iso; const m = middle(iso.find((x) => shapes.some((f) => byId.get(f.id ?? '')?.iso === x)) ?? iso[0]); if (m) globe?.fly(m.lat, m.lon, 1); },
@@ -157,8 +166,9 @@
   // ---- downloads ----
   const TAG = { measured: 'Recorded', estimate: 'Estimated', yours: 'Entered' };
   const csv = (v: string | number) => { const s = String(v); return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
-  async function save(name: string, rows: (string | number)[][]) {
-    const blob = new Blob(['\ufeff' + rows.map((r) => r.map(csv).join(',')).join('\r\n')], { type: 'text/csv' });
+  const save = (name: string, rows: (string | number)[][]) => saveText(name, '\ufeff' + rows.map((r) => r.map(csv).join(',')).join('\r\n'), 'text/csv');
+  async function saveText(name: string, text: string, type = 'text/markdown') {
+    const blob = new Blob([text], { type });
     if (inClaude) { try { const d = await (window as any).claude.use('downloads'); await d?.save({ filename: name, data: blob }); } catch { /* The viewer said no. */ } return; }
     const url = URL.createObjectURL(blob);
     Object.assign(document.createElement('a'), { href: url, download: name }).click();
@@ -176,7 +186,7 @@
     { name: 'Pays for itself', value: cash.payback === null ? `Not within ${YEARS} years` : `In ${cash.payback.toFixed(1)} years`, raw: cash.payback === null ? `not within ${YEARS}` : cash.payback.toFixed(1), unit: 'years', kind: 'estimate', from: `level prices and ${FADE * 100}% less output each year` },
     ...(avoided !== null && country ? [{ name: 'Grid emissions matched', value: `${whole(avoided)} kg CO₂e a year`, raw: Math.round(avoided), unit: 'kg CO2e per year', kind: 'estimate' as const, from: `the average grid in ${country.name}, ${whole(country.carbon!)} g per kWh in ${country.carbonYear}` }] : []),
   ]);
-  const TABS = [['array', 'Your array'], ['money', 'Money'], ['countries', 'Countries'], ['about', 'About']] as const;
+  const TABS = [['array', 'Array'], ['money', 'Money'], ['roofs', 'Real roofs'], ['countries', 'Countries'], ['about', 'About']] as const;
 </script>
 
 <div class={["app", askOpen && "ask"]}>
@@ -223,6 +233,7 @@
           <label>Sunlight, in kWh per square metre per day <input type="number" min="0.5" max="9" step="0.1" bind:value={own} /></label><button onclick={useOwn}>Use this number</button></div>{/if}
         <p class="big"><strong>{whole(out.annual)}</strong> kWh a year</p>
         <p class="soft">{array.kw} kW facing {direction(array.facing)} at {array.tilt}°. That’s {Math.round((100 * out.annual) / Math.max(1, angles.best.value * array.kw * (1 - array.losses)))}% of the best direction. Drag the red dot to turn it.</p>
+        {#if known.ready}<p class="soft">On real unshaded roofs, half made {Math.round(known.low! * 100)}% to {Math.round(known.high! * 100)}% of the estimate. For this array that is {whole(produce(place.lat, weather, { ...array, losses: 0.14 }).annual * known.low!)} to {whole(produce(place.lat, weather, { ...array, losses: 0.14 }).annual * known.high!)} kWh.</p>{/if}
         <Dome {angles} bind:tilt bind:facing />
         <div class="grid"><label>Size, kW <input type="number" min="0.1" step="0.5" bind:value={kw} /></label><label>Losses, % <input type="number" min="0" max="90" bind:value={loss} /></label><label>Slope, degrees <input type="number" min="0" max="90" step="5" bind:value={tilt} /></label><label>Compass bearing <input type="number" min="0" max="359" step="5" bind:value={facing} /></label></div>
         <h2>Month by month</h2><Bars monthly={out.monthly} use={bill.use / 12} />
@@ -238,6 +249,8 @@
         <table class="ledger"><tbody>{#each ledger as r (r.name)}<tr><th>{r.name}<small><span class={r.kind}>{TAG[r.kind]}</span> {r.from}</small></th><td>{r.value}</td></tr>{/each}</tbody></table>
         <div class="row"><button onclick={saveEstimate}>Download (CSV)</button>{#if !inClaude}<button class="ghost" onclick={() => window.print()}>Print</button>{/if}</div>
         <p class="soft">A first estimate, not a quote or financial advice. It can’t see shade, roof condition, local rules or future prices.</p>
+      {:else if tab === 'roofs'}
+        <Roofs {place} {weather} {array} {roofs} example={weather === EXAMPLE.weather} open={sharing} save={saveText} />
       {:else if tab === 'countries'}
         <h2>Compare up to three</h2>
         <select aria-label="Add a country" onchange={(e) => { const v = e.currentTarget.value; if (v && !picked.includes(v)) { choose(v); const m = middle(v); if (m) globe?.fly(m.lat, m.lon, 0.9); } e.currentTarget.value = ''; }}><option value="">Add a country</option>{#each countries as c (c.iso)}<option value={c.iso}>{c.name}</option>{/each}</select>
@@ -250,7 +263,7 @@
         <h2>How it’s worked out</h2>
         <p><span class="measured">Recorded</span> sunlight comes from <a href="https://power.larc.nasa.gov">NASA POWER</a>, which works it out from satellite observations averaged over many years and a wide area. It is not a reading taken at your address. Your place’s coordinates are sent to NASA. Nothing else is.</p>
         <p>The model follows the sun’s path through a typical day of each month, turns the light onto your panels, and takes off heat, reflection, inverter and other losses.</p>
-        <p>We checked it against a detailed hourly simulation at two US sites in eight directions each. Over a year it was within 3.3%. Single months were up to 26% out. It has not been checked against meters on real roofs.</p>
+        <p>We checked it against a detailed hourly simulation at two US sites in eight directions each. Over a year it was within 3.3%. Single months were up to 26% out. {known.ready ? `Results from ${known.open} real roofs are under Real roofs.` : 'It has not yet been checked against enough real roofs. You can help under Real roofs.'}</p>
         <p>The clear-sky layer is calculated, using haze and elevation maps. Real sunlight is lower because of cloud. Your estimate uses NASA’s record, which includes cloud.</p>
         <p>AI never does the arithmetic. In the version on claude.ai, Claude reads questions and calls the same tested calculator you see here.</p>
         <h2>Who made it</h2><p>Directed by Samuel Adeniyi, a student at Skyline High School in Sammamish, Washington. The code was written with Claude, made by Anthropic. This is independent work. NASA, Google and Skyline have not reviewed or endorsed it.</p>

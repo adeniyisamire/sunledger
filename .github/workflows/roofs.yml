@@ -1,0 +1,50 @@
+# Checks readings that people share, and adds the ones the owner accepts.
+name: Real roofs
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+permissions: {}
+concurrency: roofs
+jobs:
+  check:
+    if: github.event_name == 'issues' && startsWith(github.event.issue.title, 'Real roof')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, issues: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tsx scripts/roof.ts check
+      - run: gh issue comment "$NUMBER" --body-file reply.md
+        env: { GH_TOKEN: "${{ github.token }}", NUMBER: "${{ github.event.issue.number }}" }
+  accept:
+    if: >-
+      github.event_name == 'issue_comment' && !github.event.issue.pull_request && startsWith(github.event.issue.title, 'Real roof')
+      && github.event.comment.author_association == 'OWNER' && startsWith(github.event.comment.body, '/accept')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: write, issues: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - id: roof
+        run: npx tsx scripts/roof.ts accept
+      - if: steps.roof.outputs.ok == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/lib/roofs.json
+          git diff --cached --quiet || git commit -m "Add real roof #$NUMBER"
+          git push
+        env: { NUMBER: "${{ github.event.issue.number }}" }
+      - run: gh issue comment "$NUMBER" --body-file reply.md
+        env: { GH_TOKEN: "${{ github.token }}", NUMBER: "${{ github.event.issue.number }}" }
+      - if: steps.roof.outputs.ok == 'true'
+        run: gh issue close "$NUMBER"
+        env: { GH_TOKEN: "${{ github.token }}", NUMBER: "${{ github.event.issue.number }}" }

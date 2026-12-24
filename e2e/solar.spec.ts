@@ -112,6 +112,29 @@ test('compares countries and downloads both files', async ({ page }) => {
   expect((await d).suggestedFilename()).toBe('sunledger-estimate.csv');
 });
 
+test('checks a real roof and shares it only by choice, with a rounded place', async ({ page }) => {
+  await page.addInitScript(() => ((window as any).SUNLEDGER_SHARING = true));
+  const { sent } = await open(page);
+  await page.getByRole('button', { name: 'Real roofs', exact: true }).click();
+  await page.getByLabel('Made that year, kWh').fill('5000');
+  await expect(page.locator('.result')).toContainText(/Your roof made/);
+  await expect(page.getByRole('link', { name: 'Open the sharing form' })).toHaveCount(0);
+  await page.getByLabel('The panels are mine').check();
+  const link = decodeURIComponent((await page.getByRole('link', { name: 'Open the sharing form' }).getAttribute('href'))!);
+  expect(link).toContain('place=47.5,+-122'); expect(link).not.toContain('47.6');
+  await expect(page.getByText('0 of 20')).toBeVisible();
+  expect(sent).toHaveLength(1);
+});
+
+test('shows real roofs on the globe once people share them', async ({ page }) => {
+  await page.addInitScript(() => ((window as any).SUNLEDGER_ROOFS = Array.from({ length: 24 }, (_, i) => ({ id: i, lat: 40 + (i % 6) * 2, lon: -120 + i * 2, country: 'Test', kw: 5, tilt: 30, facing: 180, year: 2025, kwh: 5700 + i * 40, shaded: false, estimate: 6500 }))));
+  await open(page);
+  await expect(page.locator('.body')).toContainText('On real unshaded roofs, half made');
+  await page.getByRole('button', { name: 'Real roofs', exact: true }).click();
+  await expect(page.locator('.pin')).toHaveCount(25);
+  await expect(page.locator('.body')).toContainText('middle result from 24 unshaded roofs');
+});
+
 test('adapts to phones, tablets and laptops, and survives empty boxes', async ({ page }) => {
   await open(page);
   for (const [w, h] of [[360, 740], [768, 1024], [1024, 700], [1280, 720], [1920, 1080]]) {

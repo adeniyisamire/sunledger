@@ -42,6 +42,12 @@ Money uses level prices and 0.5% less output each year for 25 years, with no int
 
 This shows the simple model agrees with a detailed one that shares some assumptions, such as the loss figures. It has **not** been compared with meters on real arrays, or tested against the detailed model outside the United States.
 
+## Checks against real roofs
+
+Each accepted reading is one finished year from one fixed array. Its estimate is recomputed on GitHub with the same model, NASA's long-term record for the rounded place, and 14% losses, whatever losses the person had chosen. The result reported is the middle value of real output divided by estimate, with the range that holds the middle half. Shaded arrays are listed but left out of it.
+
+Limits: people choose to take part, which may favour well-kept systems. One year's weather can differ from the long-term record by several percent. Nobody inspects the panels, so sizes and directions are taken on trust.
+
 ## Known gaps
 
 No shade, mountains, snow cover, local dust, or difference between morning and afternoon cloud. "Grid emissions matched" uses the average grid, not the power stations that solar would actually displace.

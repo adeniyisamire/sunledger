@@ -9,7 +9,8 @@ const shots = [
 ];
 for (const [name, width, height, act] of shots) {
   const p = await b.newPage({ viewport: { width, height } });
-  await p.addInitScript(() => (window.SUNLEDGER_TEST = true));
+  // Opens on the bundled Greensboro record, so the figures shown are real and need no connection.
+  await p.addInitScript(() => { window.SUNLEDGER_TEST = true; window.claude = { use: async () => null }; });
   await p.goto('http://localhost:4175'); await p.waitForTimeout(1500); await act(p); await p.waitForTimeout(4500);
   await p.screenshot({ path: `docs/${name}.png` });
 }
