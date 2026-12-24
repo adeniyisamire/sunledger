@@ -121,7 +121,7 @@ test('checks a real roof and shares it only by choice, with a rounded place', as
   await expect(page.getByRole('link', { name: 'Open the sharing form' })).toHaveCount(0);
   await page.getByLabel('The panels are mine').check();
   const link = decodeURIComponent((await page.getByRole('link', { name: 'Open the sharing form' }).getAttribute('href'))!);
-  expect(link).toContain('place=47.5,+-122'); expect(link).not.toContain('47.6');
+  expect(link).toContain('place=47.5,+-122.5'); expect(link).not.toContain('47.6');
   await expect(page.getByText('0 of 20')).toBeVisible();
   expect(sent).toHaveLength(1);
 });

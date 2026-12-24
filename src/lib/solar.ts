@@ -14,7 +14,9 @@ export const DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const TYPICAL_DAY = [17, 47, 75, 105, 135, 162, 198, 228, 258, 288, 318, 344];
 const SOLAR_CONSTANT = 1.361;
 const GROUND = 0.2;
-const INVERTER = 0.96;
+const INVERTER = 0.96; // efficiency at its rating
+const DC_PER_AC = 1.2; // panel size over inverter size
+const DIM = 0.005; // output lost at a fifth of full sun, as a share of the panel's rating
 const HEAT = -0.0035; // output change per °C above 25
 const NOCT = 48; // cell temperature in standard mild conditions, roof mounted
 const STEP = 0.25; // hours
@@ -58,8 +60,17 @@ export function dayOfSun(lat: number, month: number, daily: number): Slice[] {
   });
 }
 
-/** Yearly output for one kilowatt, from ready-made days. Split out so many angles can be tried quickly. */
-function run(days: Slice[][], temp: number[], tilt: number, facing: number): { monthly: number[]; onPanel: number } {
+/** Share of rated DC power lost because panels are less efficient in weak light (Marion, 2008). */
+const dimness = (g: number) => (g >= 1 ? 0 : g > 0.2 ? DIM * ((1 - g) / 0.8) : DIM * (1 - (1 - g / 0.2) ** 4));
+/** AC out for DC in, both as a share of the panels' rating. Inverters waste more at part load (PVWatts version 5). */
+function convert(dc: number): number {
+  const limit = 1 / DC_PER_AC / INVERTER, z = dc / limit;
+  if (z <= 0.0001) return 0;
+  return Math.max(0, Math.min(1 / DC_PER_AC, (INVERTER / 0.9637) * (-0.0162 * z - 0.0059 / z + 0.9858) * dc));
+}
+
+/** Monthly output for one kilowatt, from ready-made days. Split out so many angles can be tried quickly. */
+function run(days: Slice[][], temp: number[], tilt: number, facing: number, losses: number): { monthly: number[]; onPanel: number } {
   const cosT = Math.cos(tilt * RAD), sinT = Math.sin(tilt * RAD), cosF = Math.cos(facing * RAD), sinF = Math.sin(facing * RAD);
   let onPanel = 0;
   const monthly = days.map((slices, m) => {
@@ -74,27 +85,27 @@ function run(days: Slice[][], temp: number[], tilt: number, facing: number): { m
       const kept = cosI > 0.05 ? clamp(1 - 0.05 * (1 / cosI - 1), 0, 1) : 0; // ASHRAE reflection loss
       const g = direct + other, useful = direct * kept + other * 0.95;
       const heat = 1 + HEAT * (temp[m] + ((NOCT - 20) / 0.8) * g - 25);
-      kwh += useful * heat * s.hours; light += g * s.hours;
+      kwh += convert(Math.max(0, useful * heat - dimness(useful)) * (1 - losses)) * s.hours; light += g * s.hours;
     }
     onPanel += light * DAYS[m];
-    return kwh * DAYS[m] * INVERTER;
+    return kwh * DAYS[m];
   });
   return { monthly, onPanel };
 }
 
 export function produce(lat: number, climate: Climate, array: Array_): Output {
-  const r = run(climate.sun.map((h, m) => dayOfSun(lat, m, h)), climate.temp, array.tilt, array.facing);
-  const monthly = r.monthly.map((x) => x * array.kw * (1 - array.losses));
+  const r = run(climate.sun.map((h, m) => dayOfSun(lat, m, h)), climate.temp, array.tilt, array.facing, array.losses);
+  const monthly = r.monthly.map((x) => x * array.kw);
   return { monthly, annual: monthly.reduce((a, b) => a + b, 0), onPanel: r.onPanel };
 }
 
-export interface Angles { tilts: number[]; facings: number[]; /** yearly output per kW, [tilt][facing] */ grid: number[][]; best: { tilt: number; facing: number; value: number } }
+export interface Angles { tilts: number[]; facings: number[]; /** yearly output per kW after losses, [tilt][facing] */ grid: number[][]; best: { tilt: number; facing: number; value: number } }
 
 /** Yearly output for every direction a roof could face. */
-export function everyAngle(lat: number, climate: Climate): Angles {
+export function everyAngle(lat: number, climate: Climate, losses = 0.14): Angles {
   const days = climate.sun.map((h, m) => dayOfSun(lat, m, h));
   const tilts = Array.from({ length: 10 }, (_, i) => i * 10), facings = Array.from({ length: 24 }, (_, i) => i * 15);
-  const value = (t: number, f: number) => run(days, climate.temp, t, f).monthly.reduce((a, b) => a + b, 0);
+  const value = (t: number, f: number) => run(days, climate.temp, t, f, losses).monthly.reduce((a, b) => a + b, 0);
   const grid = tilts.map((t) => facings.map((f) => value(t, f)));
   const start = lat >= 0 ? 180 : 0;
   let best = { tilt: 0, facing: start, value: 0 };

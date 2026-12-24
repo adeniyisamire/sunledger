@@ -25,7 +25,7 @@ A dark, full-screen globe of the world's solar power. Spin it, play 25 years of 
 Sunledger has been compared with a simulation, but not with enough real panels. The **Real roofs** tab is how that gets fixed.
 
 1. Someone types what their panels made last year, and sees how far off the estimate was. This needs no account and sends nothing.
-2. If they choose to, they open a filled-in GitHub form and submit it. It shows the array, the output and a place rounded to about 50 km.
+2. If they choose to, they open a filled-in GitHub form and submit it. It shows the array, the output and only a square about 110 km wide.
 3. A [workflow](.github/workflows/roofs.yml) checks the reading against NASA's record and replies.
 4. The owner reads it and comments `/accept`. Only then is it added to [`src/lib/roofs.json`](src/lib/roofs.json), which is open data.
 

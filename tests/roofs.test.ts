@@ -5,17 +5,18 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { answerByRules, makeTools } from '../src/lib/ask';
 import { EXAMPLE } from '../src/lib/climate';
-import { asText, ENOUGH, formLink, problems, readForm, summary, surprising, verdict, type Reading, type Roof } from '../src/lib/roofs';
+import { asText, coarse, ENOUGH, formLink, problems, readForm, summary, surprising, verdict, type Reading, type Roof } from '../src/lib/roofs';
 
 const good: Reading = { lat: 47.6137, lon: -122.0342, country: 'United States', kw: 6.4, tilt: 25, facing: 180, year: 2025, kwh: 6900, shaded: false };
 const roof = (over: Partial<Roof> = {}): Roof => ({ id: 1, ...good, estimate: 7000, ...over });
 
 describe('readings', () => {
-  it('survives the trip through the public form', () => expect(readForm(asText(good))).toEqual({ ...good, lat: 47.5, lon: -122 }));
+  it('survives the trip through the public form', () => expect(readForm(asText(good))).toEqual({ ...good, lat: 47.5, lon: -122.5 }));
   it('never puts an exact place in the link or the text', () => {
     for (const s of [decodeURIComponent(formLink(good)), asText(good)]) { expect(s).not.toContain('47.61'); expect(s).not.toContain('122.03'); expect(s).toContain('47.5'); }
   });
-  it('rounds an exact place even if someone types one', () => expect(readForm(asText(good).replace('47.5, -122', '47.6137, -122.0342'))).toMatchObject({ lat: 47.5, lon: -122 }));
+  it('rounds an exact place even if someone types one', () => expect(readForm(asText(good).replace('47.5, -122.5', '47.6137, -122.0342'))).toMatchObject({ lat: 47.5, lon: -122.5 }));
+  it('stays in the same NASA square as the real place', () => { for (const v of [47.6, -122.03, 0.2, -0.2, 151, -33.99]) expect(Math.floor(coarse(v))).toBe(Math.floor(v)); });
   it('reads thousands and decimal commas', () => {
     expect(readForm(asText(good).replace('6900', '6,900')).kwh).toBe(6900);
     expect(readForm(asText(good).replace('6.4', '6,4')).kw).toBe(6.4);
@@ -24,7 +25,7 @@ describe('readings', () => {
     const r = readForm(asText(good).replace('United States', '<script>$(rm -rf /)`x`').replace('6900', '6900; drop'));
     expect(r.country).not.toMatch(/[<>$`;/]/); expect(r.kwh).toBeNaN();
     expect(problems(readForm('hello')).length).toBeGreaterThan(3);
-    expect(problems(readForm(asText(good).replace('47.5, -122', 'my house'))).join()).toContain('latitude');
+    expect(problems(readForm(asText(good).replace('47.5, -122.5', 'my house'))).join()).toContain('latitude');
   });
   it('catches the usual slips', () => {
     expect(problems(good, 2026)).toEqual([]);

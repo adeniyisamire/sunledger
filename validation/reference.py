@@ -27,8 +27,8 @@ for file, name in (("723170TYA.CSV", "Greensboro, North Carolina"), ("703165TY.c
         aoi = pvlib.irradiance.aoi(tilt, facing, sun.apparent_zenith, sun.azimuth)
         useful = p.poa_direct * pvlib.iam.ashrae(aoi) + p.poa_diffuse * 0.95
         cell = pvlib.temperature.noct_sam(p.poa_global.clip(lower=0), df.temp_air, df.wind_speed, noct=48, module_efficiency=0.20, array_height=1, mount_standoff=4)
-        dc = pvlib.pvsystem.pvwatts_dc(useful, cell.fillna(df.temp_air), pdc0=1, gamma_pdc=-0.0035)
-        ac = (dc.fillna(0) * 0.96 * 0.86).groupby(month).sum()
+        dc = pvlib.pvsystem.pvwatts_dc(useful, cell.fillna(df.temp_air), pdc0=1, gamma_pdc=-0.0035, k=0.005, cap_adjustment=True).fillna(0).clip(lower=0) * 0.86
+        ac = pd.Series(pvlib.inverter.pvwatts(dc.values, pdc0=1 / 1.2 / 0.96, eta_inv_nom=0.96), df.index).groupby(month).sum()
         case["runs"].append(dict(tilt=tilt, facing=facing, annual=round(float(ac.sum()), 1), monthly=ac.round(2).tolist(), onPanel=round(float(p.poa_global.fillna(0).sum() / 1000), 1)))
     out.append(case)
 json.dump(out, open("tests/reference.json", "w"), indent=1)

@@ -35,8 +35,8 @@
   const n = (v: number | null | undefined, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number(v) || 0));
   const array = $derived({ kw: n(kw, 0, 10000), tilt: n(tilt, 0, 90), facing: n(facing, 0, 360) % 360, losses: n(loss, 0, 90) / 100 });
   const bill = $derived({ use: n(use, 0, 1e9), price: n(price, 0, 1e6), sell: n(sell, 0, 1e6), self: n(self, 0, 100) / 100, cost: n(cost, 0, 1e12) });
-  const out = $derived(produce(place.lat, weather, array)), angles = $derived(everyAngle(place.lat, weather));
-  const local = $derived(nearby(place.lat, place.lon)), offBy = $derived(local ? against(angles.best.value * 0.86, local) : 0);
+  const out = $derived(produce(place.lat, weather, array)), angles = $derived(everyAngle(place.lat, weather, array.losses));
+  const local = $derived(nearby(place.lat, place.lon)), ideal = $derived(everyAngle(place.lat, weather).best.value), offBy = $derived(local ? against(ideal, local) : 0);
   const cash = $derived(money(out.annual, bill)), tips = $derived(advise(place.lat, weather, array, angles, bill));
   const sunDay = $derived(yearly(weather.sun)), country = $derived(byIso.get(place.iso));
   const avoided = $derived(country?.carbon != null ? (out.annual * country.carbon) / 1000 : null);
@@ -234,8 +234,8 @@
           {#if inClaude}<button onclick={() => { prompt = `How much would ${array.kw} kW make in ${failed!.place.name}, ${countryName(failed!.place.iso)}?`; askOpen = true; }}>Ask Claude</button>{/if}
           <label>Sunlight, in kWh per square metre per day <input type="number" min="0.5" max="9" step="0.1" bind:value={own} /></label><button onclick={useOwn}>Use this number</button></div>{/if}
         <p class="big"><strong>{whole(out.annual)}</strong> kWh a year</p>
-        <p class="soft">{array.kw} kW facing {direction(array.facing)} at {array.tilt}°. That’s {Math.round((100 * out.annual) / Math.max(1, angles.best.value * array.kw * (1 - array.losses)))}% of the best direction. Drag the red dot to turn it.</p>
-        {#if local && Math.abs(offBy) > 0.08}<div class="local"><b>Local check</b><p>{local.who} says unshaded panels in {local.area} usually make about {whole(local.perKw)} kWh a year for each kW. Sunledger’s best case here is {whole(angles.best.value * 0.86)}, which is {Math.round(Math.abs(offBy) * 100)}% {offBy > 0 ? 'higher. Plan on the lower figure' : 'lower. The local figure may be the better guide'}. <a href={local.url} target="_blank" rel="noopener">Source</a></p></div>{/if}
+        <p class="soft">{array.kw} kW facing {direction(array.facing)} at {array.tilt}°. That’s {Math.round((100 * out.annual) / Math.max(1, angles.best.value * array.kw))}% of the best direction. Drag the red dot to turn it.</p>
+        {#if local && Math.abs(offBy) > 0.08}<div class="local"><b>Local check</b><p>{local.who} says unshaded panels in {local.area} usually make about {whole(local.perKw)} kWh a year for each kW. Sunledger’s best case here is {whole(ideal)}, which is {Math.round(Math.abs(offBy) * 100)}% {offBy > 0 ? 'higher. Plan on the lower figure' : 'lower. The local figure may be the better guide'}. <a href={local.url} target="_blank" rel="noopener">Source</a></p></div>{/if}
         {#if known.ready}<p class="soft">On real unshaded roofs, half made {Math.round(known.low! * 100)}% to {Math.round(known.high! * 100)}% of the estimate. For this array that is {whole(produce(place.lat, weather, { ...array, losses: 0.14 }).annual * known.low!)} to {whole(produce(place.lat, weather, { ...array, losses: 0.14 }).annual * known.high!)} kWh.</p>{/if}
         <Dome {angles} bind:tilt bind:facing />
         <div class="grid"><label>Size, kW <input type="number" min="0.1" step="0.5" bind:value={kw} /></label><label>Losses, % <input type="number" min="0" max="90" bind:value={loss} /></label><label>Slope, degrees <input type="number" min="0" max="90" step="5" bind:value={tilt} /></label><label>Compass bearing <input type="number" min="0" max="359" step="5" bind:value={facing} /></label></div>

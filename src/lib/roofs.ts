@@ -1,7 +1,7 @@
 /** Real yearly output from people's own solar panels, and how it compares with the estimate.
  *
- *  Readings are public, given by choice, and hold no name or address. A place is rounded to
- *  half a degree (about 50 km), which is finer than NASA's sunlight grid, so nothing is lost.
+ *  Readings are public, given by choice, and hold no name or address. A place is given
+ *  only as the middle of its one-degree square, up to about 80 km away. NASA has one sunlight value per square.
  */
 export interface Roof { id: number; lat: number; lon: number; country: string; kw: number; tilt: number; facing: number; year: number; kwh: number; shaded: boolean; /** estimate for the same array, kWh */ estimate: number }
 export type Reading = Omit<Roof, 'id' | 'estimate'>;
@@ -12,7 +12,9 @@ export const ENOUGH = 20;
 /** The loss figure every reading is judged against, so that roofs can be compared with each other. */
 export const LOSSES = 0.14;
 
-export const coarse = (v: number): number => { const r = Math.round(v * 2) / 2; return r === 0 ? 0 : r; };
+/** The middle of the one-degree square a place sits in, which is the square NASA averages sunlight over.
+ *  Rounding to a whole or half degree would land on an edge, and could pick up the square next door. */
+export const coarse = (v: number): number => Math.floor(v) + 0.5;
 
 /** Says what is wrong with a reading, or returns an empty list. */
 export function problems(r: Reading, thisYear = new Date().getFullYear()): string[] {

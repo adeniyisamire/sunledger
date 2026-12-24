@@ -4,38 +4,41 @@ import { appendFileSync, writeFileSync } from 'node:fs';
 import { fetchWeather } from '../src/lib/climate';
 import { produce } from '../src/lib/solar';
 
-export const CITIES: [string, number, number][] = [
-  ['Skyline HS, Sammamish', 47.6, -122.03], ['Portland, Oregon', 45.52, -122.68], ['San Francisco', 37.77, -122.42], ['Phoenix', 33.45, -112.07], ['Denver', 39.74, -104.99], ['Minneapolis', 44.98, -93.27], ['Miami', 25.76, -80.19], ['New York', 40.71, -74.01],
-  ['Vancouver', 49.25, -123.12], ['London', 51.51, -0.13], ['Berlin', 52.52, 13.4], ['Madrid', 40.42, -3.7], ['Rome', 41.9, 12.5], ['Oslo', 59.91, 10.75], ['Cairo', 30.04, 31.24], ['Lagos', 6.45, 3.4], ['Ile-Ife', 7.48, 4.56], ['Nairobi', -1.29, 36.82],
-  ['Cape Town', -33.92, 18.42], ['Delhi', 28.61, 77.21], ['Mumbai', 19.08, 72.88], ['Singapore', 1.35, 103.82], ['Tokyo', 35.68, 139.69], ['Sydney', -33.87, 151.21], ['Sao Paulo', -23.55, -46.63], ['Lima', -12.05, -77.04], ['Santiago', -33.45, -70.67], ['Quito', -0.18, -78.47],
+/** The first group prompted a change to the model on 23 December 2026. The second and third were not looked at until afterwards. */
+export const GROUPS: [string, [string, number, number][]][] = [
+  ['Used to find the problem', [['Skyline HS, Sammamish', 47.6, -122.03], ['Portland, Oregon', 45.52, -122.68], ['San Francisco', 37.77, -122.42], ['Phoenix', 33.45, -112.07], ['Denver', 39.74, -104.99], ['Minneapolis', 44.98, -93.27], ['Miami', 25.76, -80.19], ['New York', 40.71, -74.01]]],
+  ['New: North America', [['Vancouver', 49.25, -123.12], ['Spokane', 47.66, -117.43], ['Boston', 42.36, -71.06], ['Chicago', 41.88, -87.63], ['Houston', 29.76, -95.37], ['Atlanta', 33.75, -84.39], ['Salt Lake City', 40.76, -111.89], ['Los Angeles', 34.05, -118.24]]],
+  ['New: rest of the world', [['London', 51.51, -0.13], ['Madrid', 40.42, -3.7], ['Berlin', 52.52, 13.4], ['Ile-Ife, Nigeria', 7.48, 4.56], ['Nairobi', -1.29, 36.82], ['Cape Town', -33.92, 18.42], ['Delhi', 28.61, 77.21], ['Tokyo', 35.68, 139.69], ['Sydney', -33.87, 151.21], ['Sao Paulo', -23.55, -46.63]]],
 ];
 const json = async (url: string) => { for (let i = 0; ; i++) { try { const r = await fetch(url, { signal: AbortSignal.timeout(40000) }); if (r.ok) return await r.json(); if (i > 1) throw new Error(`${r.status} ${(await r.text()).slice(0, 120)}`); } catch (e) { if (i > 1) throw e; } await new Promise((k) => setTimeout(k, 4000)); } };
 const TILT = 30;
 const rows: any[] = [];
-for (const [name, lat, lon] of CITIES) {
-  const row: any = { name, lat, lon };
+for (const [group, cities] of GROUPS) for (const [name, lat, lon] of cities) {
+  const row: any = { group, name, lat, lon };
   try {
     const w = await fetchWeather({ lat, lon }), o = produce(lat, w, { kw: 1, tilt: TILT, facing: lat >= 0 ? 180 : 0, losses: 0.14 });
     Object.assign(row, { sun: w.sun, temp: w.temp, ours: o.annual, light: o.onPanel, monthly: o.monthly });
   } catch (e) { row.error = `NASA: ${(e as Error).message}`; }
   try {
-    const p = await json(`https://re.jrc.ec.europa.eu/api/v5_3/PVcalc?lat=${lat}&lon=${lon}&peakpower=1&loss=14&angle=${TILT}&aspect=${lat >= 0 ? 0 : 180}&mountingplace=building&outputformat=json`);
-    row.pvgis = { made: p.outputs.totals.fixed.E_y, light: p.outputs.totals.fixed['H(i)_y'], db: p.inputs.meteo_data.radiation_db, monthly: p.outputs.monthly.fixed.map((m: any) => m.E_m) };
-  } catch (e) { row.pvgisError = (e as Error).message; }
-  if (['Skyline', 'Portland', 'San F', 'Phoenix', 'Denver', 'Minne', 'Miami', 'New Y'].some((k) => name.startsWith(k))) for (const host of ['developer.nrel.gov', 'developer.nlr.gov']) {
-    try {
-      const p = await json(`https://${host}/api/pvwatts/v8.json?api_key=DEMO_KEY&system_capacity=1&module_type=0&losses=14&array_type=1&tilt=${TILT}&azimuth=180&lat=${lat}&lon=${lon}`);
-      row.pvwatts = { made: p.outputs.ac_annual, light: p.outputs.solrad_annual * 365, monthly: p.outputs.ac_monthly }; break;
-    } catch (e) { row.pvwattsError = `${host} ${(e as Error).message}`; }
-  }
+    const p = await json(`https://developer.nlr.gov/api/pvwatts/v8.json?api_key=DEMO_KEY&system_capacity=1&module_type=0&losses=14&array_type=1&tilt=${TILT}&azimuth=${lat >= 0 ? 180 : 0}&lat=${lat}&lon=${lon}`);
+    row.pvwatts = { made: p.outputs.ac_annual, light: p.outputs.solrad_annual * 365, monthly: p.outputs.ac_monthly, far: p.station_info?.distance };
+  } catch (e) { row.pvwattsError = (e as Error).message; }
   rows.push(row);
   await new Promise((k) => setTimeout(k, 600));
 }
 const pct = (a?: number, b?: number) => (a && b ? `${a >= b ? '+' : ''}${((a / b - 1) * 100).toFixed(0)}%` : '');
 const n = (v?: number) => (v ? Math.round(v).toLocaleString('en') : '');
-const lines = ['| City | Sunledger kWh/kW | PVWatts | Gap | Light gap | PVGIS | Gap | Light gap | PVGIS data |', '|---|---|---|---|---|---|---|---|---|', ...rows.map((r) => `| ${r.name} | ${n(r.ours)} | ${n(r.pvwatts?.made)} | ${pct(r.ours, r.pvwatts?.made)} | ${pct(r.light, r.pvwatts?.light)} | ${n(r.pvgis?.made)} | ${pct(r.ours, r.pvgis?.made)} | ${pct(r.light, r.pvgis?.light)} | ${r.pvgis?.db ?? r.pvgisError ?? ''} ${r.error ?? ''} |`)].join('\n');
+const typical = (v: number[]) => (v.length ? [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] : NaN);
+const lines = GROUPS.flatMap(([g]) => {
+  const mine = rows.filter((r) => r.group === g), gaps = mine.filter((r) => r.ours && r.pvwatts).map((r) => r.ours / r.pvwatts.made - 1);
+  return ['', `### ${g}`, '', '| City | Sunledger, kWh per kW | PVWatts | Gap | Gap in light alone |', '|---|---|---|---|---|',
+    ...mine.map((r) => `| ${r.name} | ${n(r.ours)} | ${n(r.pvwatts?.made)} | ${pct(r.ours, r.pvwatts?.made)} | ${pct(r.light, r.pvwatts?.light)} ${r.error ?? ''}${r.pvwattsError ?? ''} |`),
+    '', `Typical size of gap ${(100 * typical(gaps.map(Math.abs))).toFixed(1)}%, largest ${(100 * Math.max(...gaps.map(Math.abs))).toFixed(1)}%, average ${(100 * (gaps.reduce((a, b) => a + b, 0) / gaps.length)).toFixed(1)}%, ${gaps.length} cities.`];
+}).join('\n');
 console.log(lines);
-for (const r of rows.slice(0, 2)) console.log(JSON.stringify(r));
-console.log([...new Set(rows.map((r) => r.pvwattsError).filter(Boolean))].join('\n'));
+// Does the middle of a one-degree square give the same sunlight as the place itself?
+const same: string[] = [];
+for (const r of rows.slice(0, 6)) { const w = await fetchWeather({ lat: Math.floor(r.lat) + 0.5, lon: Math.floor(r.lon) + 0.5 }); same.push(`${r.name} ${w.sun.every((v, i) => Math.abs(v - r.sun[i]) < 0.0001)}`); }
+console.log('SQUARE ' + same.join('; '));
 writeFileSync('cities.json', JSON.stringify(rows));
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines + '\n');

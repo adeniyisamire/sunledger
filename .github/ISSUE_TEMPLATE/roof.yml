@@ -7,7 +7,7 @@ body:
       value: |
         This post is **public**, and shows your GitHub name. Don't add an address, a full name or a photo.
         If the panels belong to a parent, school or company, ask them first. If you're under 13, ask an adult to post it.
-  - { type: input, id: place, attributes: { label: "Place, rounded", description: "Latitude and longitude to the nearest half degree, about 50 km. Never your exact spot.", placeholder: "47.5, -122" }, validations: { required: true } }
+  - { type: input, id: place, attributes: { label: "Place, rounded", description: "The middle of your one-degree square of latitude and longitude. Never your exact spot.", placeholder: "47.5, -122.5" }, validations: { required: true } }
   - { type: input, id: country, attributes: { label: "Country" }, validations: { required: true } }
   - { type: input, id: kw, attributes: { label: "Size in kW" }, validations: { required: true } }
   - { type: input, id: tilt, attributes: { label: "Slope in degrees", description: "0 is flat, 90 is a wall." }, validations: { required: true } }

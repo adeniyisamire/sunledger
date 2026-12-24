@@ -27,7 +27,7 @@
   {#if !example}
     <h3>Help make it better</h3>
     <p>You can share this reading so Sunledger can be judged against real roofs. It would show:</p>
-    <p class="soft">{coarse(place.lat)}, {coarse(place.lon)} (rounded to about 50 km), {reading.country}, {array.kw} kW, {array.tilt}°, bearing {array.facing}°, {year}, {whole(reading.kwh)} kWh, {shaded ? 'shaded' : 'not shaded'}.</p>
+    <p class="soft">{coarse(place.lat)}, {coarse(place.lon)} (the middle of a square about 110 km wide, not your spot), {reading.country}, {array.kw} kW, {array.tilt}°, bearing {array.facing}°, {year}, {whole(reading.kwh)} kWh, {shaded ? 'shaded' : 'not shaded'}.</p>
     {#if open}
       <label class="tick"><input type="checkbox" bind:checked={agreed} /> The panels are mine, or their owner said yes</label>
       {#if agreed}<p><a class="button" href={formLink(reading)} target="_blank" rel="noopener">Open the sharing form</a></p>{/if}
