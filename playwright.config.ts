@@ -8,7 +8,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { browserName: 'chromium', launchOptions: { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'], ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) } } },
-    { name: 'firefox', use: { browserName: 'firefox', launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false } } } },
+    { name: 'firefox', use: { browserName: 'firefox', headless: !process.env.CI, launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false } } } },
     { name: 'webkit', use: { browserName: 'webkit' } },
   ],
   webServer: { command: 'npm run build && npm run preview -- --port 4175 --bypass-lock', url: 'http://localhost:4175', reuseExistingServer: true },

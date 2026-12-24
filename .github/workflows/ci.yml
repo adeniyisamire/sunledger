@@ -31,4 +31,4 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps firefox webkit
-      - run: npm run e2e:other
+      - run: xvfb-run -a npm run e2e:other # Firefox only draws 3D here when it has a screen
