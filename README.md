@@ -19,7 +19,7 @@ Students, schools, households and community groups who want a first answer they 
 - **Countries:** a map, a comparison since 2000 and a table for 213 countries and territories.
 - **Take it with you:** CSV downloads and a printable report.
 
-The suggestions are calculations, not AI. The method can be read in [METHOD.md](METHOD.md) and in about 130 lines of [`src/lib/solar.ts`](src/lib/solar.ts).
+The suggestions are calculations, not AI. The method can be read in [METHOD.md](METHOD.md) and in about 100 lines of [`src/lib/solar.ts`](src/lib/solar.ts).
 
 ## How accurate it is
 
