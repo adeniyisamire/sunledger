@@ -20,6 +20,8 @@ What could the sun do for your city? A globe of 11,592 cities. Search one and fl
 - **Money and emissions:** each line says whether it was recorded, estimated or entered by you.
 - **Adapts** to phones, tablets and large screens. It works without the globe if a browser can't draw it.
 
+![Seattle close up, with NASA's night lights and the facts panel](docs/city.jpg)
+
 | Solar's share of electricity | Sunlight in June, cloud included |
 |---|---|
 | ![](docs/globe.png) | ![](docs/sunlight.png) |
