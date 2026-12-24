@@ -1,0 +1,22 @@
+# Takes the README's close-up picture with NASA's real images, and saves it to a branch for review.
+name: README picture
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  take:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e:live
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B pictures
+          cp live/seattle.jpg docs/city.jpg
+          git add docs/city.jpg && git commit -qm "Take the close-up picture" && git push -f origin pictures
