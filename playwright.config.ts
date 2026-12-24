@@ -5,7 +5,11 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4175',
     viewport: { width: 1440, height: 860 },
-    launchOptions: { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'], ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) },
   },
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium', launchOptions: { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'], ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) } } },
+    { name: 'firefox', use: { browserName: 'firefox' } },
+    { name: 'webkit', use: { browserName: 'webkit' } },
+  ],
   webServer: { command: 'npm run build && npm run preview -- --port 4175 --bypass-lock', url: 'http://localhost:4175', reuseExistingServer: true },
 });

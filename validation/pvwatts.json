@@ -1,0 +1,12 @@
+{
+  "Skyline HS, Sammamish": { "made": 1022, "lightGap": 6 },
+  "Portland, Oregon": { "made": 1153, "lightGap": 1 },
+  "San Francisco": { "made": 1592, "lightGap": -4 },
+  "Phoenix": { "made": 1788, "lightGap": 0 },
+  "Denver": { "made": 1647, "lightGap": 0 },
+  "Minneapolis": { "made": 1385, "lightGap": -2 },
+  "Miami": { "made": 1552, "lightGap": -4 },
+  "New York": { "made": 1323, "lightGap": -1 },
+  "Vancouver": { "made": 1090, "lightGap": -4 },
+  "Spokane": { "made": 1297, "lightGap": -1 }
+}

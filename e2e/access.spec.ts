@@ -1,0 +1,22 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+/** An automated scan. It finds missing names, weak contrast and broken structure, not everything a real person would hit. */
+for (const [device, width, height] of [['laptop', 1440, 860], ['phone', 390, 844]] as const)
+  test(`has no problems an automated accessibility scan can find, on a ${device}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.route(/power\.larc/, (r) => r.abort());
+    await page.goto('/');
+    const found: string[] = [];
+    const scan = async (where: string) => {
+      const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      expect(r.passes.length, 'the scan must have looked at the page').toBeGreaterThan(10);
+      expect(r.passes.find((x) => x.id === 'color-contrast')?.nodes.length ?? 0).toBeGreaterThan(5);
+      for (const v of r.violations) found.push(`${where}: ${v.id}, ${v.nodes.length}x, ${v.nodes[0].html.slice(0, 140)} ${v.nodes[0].any[0]?.message ?? ''}`);
+    };
+    for (const tab of ['Array', 'Money', 'Real roofs', 'Countries', 'About']) {
+      await page.getByRole('button', { name: tab, exact: true }).click();
+      await scan(tab);
+    }
+    expect(found.join('\n')).toBe('');
+  });

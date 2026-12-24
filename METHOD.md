@@ -23,7 +23,8 @@ For each month's representative day (Klein, 1977):
 4. Light on the tilted panel (Hay and Davies, 1980), with a ground reflectance of 0.2.
 5. Reflection loss (ASHRAE, b0 = 0.05; 5% for scattered light).
 6. Heat: cells at a nominal 48 °C, output falling 0.35% per °C above 25.
-7. Inverter at 96%, then the reader's own loss figure.
+7. Weak light: panels lose a little efficiency below full sun (Marion, 2008), set at 2.5% less output at a fifth of full sun.
+8. The reader's own loss figure, then an inverter that is 96% efficient at its rating and worse at part load (PVWatts version 5), sized at one watt for each 1.2 watts of panel.
 
 Money uses level prices and 0.5% less output each year for 25 years, with no interest, tax, repairs or incentives.
 
@@ -37,19 +38,44 @@ Money uses level prices and 0.5% less output each year for 25 years, with no int
 
 | Site | Directions tested | Largest gap over a year | Largest gap in one month |
 |---|---|---|---|
-| Greensboro, North Carolina | 8 | 3.3% (30° facing north) | 26% (30° facing north) |
-| Sand Point, Alaska | 8 | 1.9% (30° facing west) | 23% (upright facing south) |
+| Greensboro, North Carolina | 8 | 3.4% (30° facing north) | 29% (30° facing north) |
+| Sand Point, Alaska | 8 | 1.9% (30° facing west) | 24% (upright facing south) |
 
-This shows the simple model agrees with a detailed one that shares some assumptions, such as the loss figures. It has **not** been compared with meters on real arrays, or tested against the detailed model outside the United States.
+Both sides use the same heat, weak-light, inverter and loss formulas. So this tests the shortcut of using one typical day a month, and not whether those formulas are right.
+
+## Checks against PVWatts
+
+`validation/cities.ts` compares yearly output for each kW, at 30° facing the equator, with 14% losses. PVWatts uses its own weather record and its own model, so this is a more independent test. "Light alone" compares only the sunlight reaching the panel, which separates errors in the weather record from errors in the model.
+
+| City | Sunledger, kWh per kW | PVWatts | Gap | Light alone |
+|---|---|---|---|---|
+| Skyline HS, Sammamish | 1,140 | 1,022 | +12% | +6% |
+| Portland, Oregon | 1,201 | 1,153 | +4% | +1% |
+| San Francisco | 1,534 | 1,592 | -4% | -4% |
+| Phoenix | 1,785 | 1,788 | 0% | 0% |
+| Denver | 1,646 | 1,647 | 0% | 0% |
+| Minneapolis | 1,340 | 1,385 | -3% | -2% |
+| Miami | 1,447 | 1,552 | -7% | -4% |
+| New York | 1,284 | 1,323 | -3% | -1% |
+| Vancouver | 1,074 | 1,090 | -1% | -4% |
+| Spokane | 1,282 | 1,297 | -1% | -1% |
+
+The first eight cities showed that cloudy places read too high. The weak-light and inverter steps were added because of that, using typical values that were not adjusted afterwards to fit these results. They moved Skyline from 13% high to 12%. That is a small gain, and most of the gap remains.
+
+PVWatts is a model too. Agreeing with it is not proof of being right.
+
+PVGIS, the European Commission's calculator, was offline when this was written, so it has not been compared.
 
 ## Checks against real roofs
 
-Each accepted reading is one finished year from one fixed array. Its estimate is recomputed on GitHub with the same model, NASA's long-term record for the rounded place, and 14% losses, whatever losses the person had chosen. The result reported is the middle value of real output divided by estimate, with the range that holds the middle half. Shaded arrays are listed but left out of it.
+Each accepted reading is one finished year from one fixed array. Its estimate is recomputed on GitHub with the same model, NASA's long-term record for the middle of the reading's one-degree square, and 14% losses, whatever losses the person had chosen. The result reported is the middle value of real output divided by estimate, with the range that holds the middle half. Shaded arrays are listed but left out of it.
 
 Limits: people choose to take part, which may favour well-kept systems. One year's weather can differ from the long-term record by several percent. Nobody inspects the panels, so sizes and directions are taken on trust.
 
 ## Known gaps
 
-**Seattle looks too high.** For 5 kW facing south at 25° near Sammamish, the model with NASA's record gives 6,333 kWh a year, or 1,267 for each kW. [Seattle City Light](https://seattle.gov/city-light/business-solutions/renewable-energy-services/solar-programs-for-businesses) says an unshaded system typically makes about 1,000. The likely cause is the sunlight record, which averages over a wide area, but that has not been shown. The app prints this check beside any estimate near Seattle. Local figures are kept in `src/lib/local.ts`, and other cities have not been compared yet.
+**Seattle reads high.** At Skyline High School, 30° facing south, Sunledger gives 1,140 kWh a year for each kW. PVWatts gives 1,022, and [Seattle City Light](https://seattle.gov/city-light/business-solutions/renewable-energy-services/solar-programs-for-businesses) says an unshaded system typically makes about 1,000. NASA's record puts about 6% more light on the panel than the one PVWatts uses. The rest of the gap has not been explained. The app prints a warning beside any estimate near Seattle.
+
+**A corrected mistake.** Until version 0.4, shared readings were rounded to the nearest half degree. NASA averages sunlight over one-degree squares, so rounding could pick up the square next door. Near Skyline that gave about 1,270 kWh for each kW instead of about 1,160, and an earlier note here blamed all of it on NASA. Readings now use the middle of the square the place is really in. This was checked in six cities, and NASA returned the same sunlight for both points each time.
 
 No shade, mountains, snow cover, local dust, or difference between morning and afternoon cloud. "Grid emissions matched" uses the average grid, not the power stations that solar would actually displace.

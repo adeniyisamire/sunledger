@@ -1,10 +1,10 @@
-# Compares Sunledger with two government calculators and shows the result on the run's page.
+# Compares Sunledger with PVWatts, the US government's calculator, and shows the result on the run's page.
 name: Accuracy
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [validation/**, src/lib/solar.ts, src/lib/climate.ts]
+    paths: [validation/cities.ts, src/lib/solar.ts, src/lib/climate.ts]
 permissions:
   contents: read
 jobs:

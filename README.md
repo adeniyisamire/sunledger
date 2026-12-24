@@ -4,7 +4,7 @@ A dark, full-screen globe of the world's solar power. Spin it, play 25 years of 
 
 ![The globe answering "Which places on Earth use solar the most?"](docs/globe.png)
 
-**Status:** version 0.3, not released. Nobody outside the project has used it yet.
+**Status:** version 0.4. The first public release is planned for January 1, 2027. Nobody outside the project has used it yet.
 
 ## What it does
 
@@ -42,7 +42,15 @@ AI never does the arithmetic. Language models make mistakes with numbers, and th
 
 ## How accurate it is
 
-Over a year it came within 3.3% of a detailed hourly simulation at two sites, in eight directions each. Single months can be much further out. That test used the same sunlight for both, so it does not cover errors in NASA's record. Near Seattle, Sunledger's result is about a quarter above the local utility's rule of thumb, and the app says so. It has not been compared with meters on real roofs. It cannot see shade. The clear-sky layer is calculated, not observed. Treat estimates as first estimates, not quotes or financial advice.
+| Compared with | Result |
+|---|---|
+| [PVWatts](https://pvwatts.nrel.gov), the US government's calculator, in 10 cities | Within 7% in nine. **12% high at Skyline High School**, near Seattle |
+| A detailed hourly simulation at two US sites, eight directions each | Within 3.4% over a year. Single months up to 29% out |
+| Meters on real roofs | Not done. 20 readings are needed |
+
+At Skyline, about half of the gap comes from NASA's sunlight record. The cause of the rest is not known. The app warns you near Seattle and shows the local utility's lower figure. No city outside North America has been compared yet. [METHOD.md](METHOD.md) has every city and how to repeat the check.
+
+Sunledger cannot see shade. The clear-sky layer is calculated, not observed. Treat results as first estimates, not quotes or financial advice.
 
 ## Run it
 
@@ -57,6 +65,7 @@ npm run dev
 |---|---|
 | `npm test` | Unit tests, including the comparison with pvlib |
 | `npx playwright install chromium && npm run e2e` | Browser tests |
+| `npm run e2e:other` | The same browser tests in Firefox and WebKit, Safari's engine |
 | `npm run e2e:live` | Asks the real NASA service |
 | `npm run build` | Type-check and build a static site in `dist/` |
 
