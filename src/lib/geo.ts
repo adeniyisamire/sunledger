@@ -20,7 +20,8 @@ export interface City extends Place { id: number; people: number; height: number
 export const cities: City[] = (places.rows as unknown as [string, string, number, number, number, number, string, number, number, number][]).map(([name, iso, lat, lon, people, height, region, zone, warm, perKw], id) => ({ id, name, iso, lat, lon, people, height: Math.max(-430, height), region, zone: places.zones[zone], warmer: warm / 10, perKw }));
 const list = cities.map((c) => ({ c, key: `${flat(c.name)}, ${flat(countryName(c.iso))}`, long: `${flat(c.name)}, ${flat(c.region)}, ${flat(countryName(c.iso))}` }));
 
-export const SKYLINE: Place = { name: 'Skyline High School, Sammamish', iso: 'US', lat: 47.6, lon: -122.03, region: 'Washington', zone: 'America/Los_Angeles' };
+/** The city shown when the globe first opens. */
+export const START: Place = cities.find((c) => c.name === 'Seattle' && c.iso === 'US')!;
 
 /** Best matches first: names that start with the text, larger places before smaller. Also reads "47.6, -122.3". */
 export function findPlaces(text: string): Place[] {
@@ -28,7 +29,7 @@ export function findPlaces(text: string): Place[] {
   const point = q.match(/^(-?\d{1,2}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)$/);
   if (point && Math.abs(+point[1]) <= 90 && Math.abs(+point[2]) <= 180) return [at(+point[1], +point[2])];
   if (q.length < 2) return [];
-  const starts: Place[] = 'skyline high school'.startsWith(q) || 'sammamish'.startsWith(q) ? [SKYLINE] : [], inside: Place[] = [];
+  const starts: Place[] = [], inside: Place[] = [];
   for (const { c, key, long } of list) { if (key.startsWith(q) || long.startsWith(q)) starts.push(c); else if (long.includes(q)) inside.push(c); if (starts.length > 8) break; }
   return [...starts, ...inside].slice(0, 8);
 }

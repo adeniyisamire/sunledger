@@ -15,9 +15,9 @@
   const found = $derived(findPlaces(query)), pick = (name: string, iso: string) => cities.find((c) => c.name === name && c.iso === iso)!;
   const heat = (v: number) => (v - 700) / 1300;
   const six = [['phoenix', 'Phoenix', 'US'], ['delhi', 'Delhi', 'IN'], ['lagos', 'Lagos', 'NG'], ['seattle', 'Seattle', 'US'], ['london', 'London', 'GB'], ['chengdu', 'Chengdu', 'CN']].map(([img, n, i]) => ({ img, c: pick(n, i) }));
-  const home = pick('Ile-Ife', 'NG'), school = pick('Sammamish', 'US');
-  const gaps = [...checked].sort((a, b) => b.gap - a.gap), close = checked.filter((r) => Math.abs(r.gap) < 7).length, skyline = checked.find((r) => r.name.startsWith('Skyline'))!;
-  const x = (g: number) => ((g + 15) / 30) * 100, short = (n: string) => n.split(',')[0].replace(' HS', ' High School');
+  const home = pick('Ile-Ife', 'NG'), seattle = pick('Seattle', 'US');
+  const gaps = [...checked].sort((a, b) => b.gap - a.gap), close = checked.filter((r) => Math.abs(r.gap) < 7).length, sammamish = checked.find((r) => r.name.startsWith('Sammamish'))!;
+  const x = (g: number) => ((g + 15) / 30) * 100, short = (n: string) => n.split(',')[0];
 
   onMount(() => {
     let globe: Globe | null = null;
@@ -47,7 +47,7 @@
         <input type="search" autocomplete="off" aria-label="Find a city" placeholder="Type any city" bind:value={query} onkeydown={(e) => { if (e.key === 'Enter' && found[0]) open(found[0]); }} />
         {#if found.length}<ul>{#each found.slice(0, 5) as p, i (i)}<li><button onclick={() => open(p)}>{p.name}, {p.region && p.region !== p.name ? `${p.region}, ` : ''}{countryName(p.iso)}</button></li>{/each}</ul>{:else if query.trim().length > 2}<p class="none">No city of 50,000 or more matches. Try a bigger one nearby.</p>{/if}
       </div>
-      <p class="credit">Made by Samuel Adeniyi // Skyline High School</p>
+      <p class="credit">Made by Samuel Adeniyi</p>
     </div>
     <p class="key">Each point is a city. Yellow ones get the most from solar panels, blue the least.{noGlobe ? ' This browser can’t draw the globe.' : ''}</p>
   </section>
@@ -71,12 +71,12 @@
     </section>
 
     <section id="accuracy">
-      <h2>Usually close, but too high at my own school</h2>
-      <p class="lead">I checked it against PVWatts, the US government’s solar calculator, in {checked.length} cities on five continents. In {close} of them the two were within 7%. At Skyline High School it reads {Math.round(skyline.gap)}% high, and I’m still working out why.</p>
-      <div class="gaps" role="img" aria-label="Gap between Sunledger and PVWatts in {checked.length} cities, from {gaps.at(-1)!.gap}% in {short(gaps.at(-1)!.name)} to +{gaps[0].gap}% at {short(gaps[0].name)}. The table below lists them all.">
+      <h2>Usually close, but too high near Seattle</h2>
+      <p class="lead">I checked it against PVWatts, the US government’s solar calculator, in {checked.length} cities on five continents. In {close} of them the two were within 7%. In Sammamish, near Seattle, it reads {Math.round(sammamish.gap)}% high, and I’m still working out why.</p>
+      <div class="gaps" role="img" aria-label="Gap between Sunledger and PVWatts in {checked.length} cities, from {gaps.at(-1)!.gap}% in {short(gaps.at(-1)!.name)} to +{gaps[0].gap}% in {short(gaps[0].name)}. The table below lists them all.">
         <span class="band"></span><span class="zero"></span>
         {#each gaps as r, i (r.name)}<i class={{ far: Math.abs(r.gap) >= 7 }} style:left="{x(r.gap)}%" style:top="{22 + (i % 4) * 17}px"></i>{/each}
-        {#each [skyline, checked.find((r) => r.name === 'Nairobi')!, checked.find((r) => r.name === 'London')!] as r, i (r.name)}<b style:left="{x(r.gap)}%" style:top={['94px', '-26px', '-2px'][i]}>{short(r.name)}, +{Math.round(r.gap)}%</b>{/each}
+        {#each [sammamish, checked.find((r) => r.name === 'Nairobi')!, checked.find((r) => r.name === 'London')!] as r, i (r.name)}<b style:left="{x(r.gap)}%" style:top={['94px', '-26px', '-2px'][i]}>{short(r.name)}, +{Math.round(r.gap)}%</b>{/each}
         <em style:left="{x(-15)}%">15% lower</em><em style:left="{x(0)}%">Same as PVWatts</em><em style:left="{x(15)}%">15% higher</em>
       </div>
       <details><summary>See all {checked.length} cities</summary><table><thead><tr><th>City</th><th>Sunledger</th><th>PVWatts</th><th>Gap</th></tr></thead><tbody>{#each gaps as r (r.name)}<tr><th>{r.name}</th><td>{whole(r.ours)}</td><td>{whole(r.pvwatts)}</td><td>{r.gap > 0 ? '+' : ''}{r.gap}%</td></tr>{/each}</tbody></table><p class="soft">kWh a year from 1 kW at 30° facing the equator, with 14% losses.</p></details>
@@ -89,11 +89,11 @@
     <section id="maker" class="maker">
       <div>
         <h2>I’m Samuel Adeniyi</h2>
-        <p>I’m a student at Skyline High School in Sammamish, Washington, class of 2028.</p>
-        <p>My grandparents live in Ile-Ife, Nigeria, where many families rely on candles, lamps and generators. With my parents’ support I designed and installed small solar systems there, starting with my grandparents’ home. The project has reached more than 100 people, including at a community center, and a neighboring school went solar after seeing it. I raise about $1,000 a year and go back each summer to look after the systems.</p>
-        <p>At school I’m electrical lead for Spartabots, FIRST Robotics Competition Team 2976, and I started a free engineering camp for 6th to 8th graders.</p>
+        <p>I’m a high school student.</p>
+        <p>My grandparents live in Ile-Ife, Nigeria, where many families rely on candles, lamps and generators. With my parents’ support I designed and installed small solar systems there, starting with my grandparents’ home. The project has reached more than 100 people, including at a community center, and a neighboring school went solar after seeing it. I raise about $1,000 a year and go back to look after the systems.</p>
+        <p>I’m also electrical lead for a robotics team, and I started a free engineering camp for 6th to 8th graders.</p>
       </div>
-      <button class="ife" onclick={() => open(home)}><b>Ile-Ife, Nigeria</b><strong>{whole(home.perKw)}</strong><span>kWh a year from each kilowatt of panels. That’s {Math.round((home.perKw / school.perKw) * 100 - 100)}% more than near my school.</span><u>See Ile-Ife on the globe</u></button>
+      <button class="ife" onclick={() => open(home)}><b>Ile-Ife, Nigeria</b><strong>{whole(home.perKw)}</strong><span>kWh a year from each kilowatt of panels. That’s {Math.round((home.perKw / seattle.perKw) * 100 - 100)}% more than in Seattle.</span><u>See Ile-Ife on the globe</u></button>
     </section>
 
     <section class="ask" id="help">
@@ -105,18 +105,18 @@
       </div>
       <h3 class="tell">If you know solar, maps or Earth data, please tell me what to fix</h3>
       <ul>
-        <li>Why might it read high at my school and in Nairobi, but almost exactly right in Berlin?</li>
+        <li>Why might it read high near Seattle and in Nairobi, but almost exactly right in Berlin?</li>
         <li>Is there a better way to use NASA POWER’s data for a single city?</li>
         <li>What would make it useful in your work, or in a classroom?</li>
       </ul>
       <h3 class="tell">And if I can help you, please ask</h3>
-      <p>I’m near Seattle for the school year and in Ile-Ife, Nigeria, in the summer. If you need someone to watch the sky, test a tool or explain your data to other students, I’d be glad to.</p>
+      <p>If you need someone to watch the sky, test a tool or explain your data to other students, I’d be glad to.</p>
       <p>Write to <a href="mailto:{MAIL}?subject=Sunledger">{MAIL}</a>. <button class="ghost" onclick={copy}>{copied ? 'Copied' : 'Copy address'}</button></p>
       <p class="row"><button onclick={() => open(null)}>Open the globe</button>{#if publicRepo}<a class="btn" href={REPO}>Read the code</a><a class="btn" href="{REPO}/blob/main/METHOD.md">Read the method</a>{/if}</p>
     </section>
   </main>
 
-  <footer><p>Made by Samuel Adeniyi // Skyline High School. The code was written with Claude, an AI made by Anthropic.</p><p>Independent student work. NASA, Google and Skyline have not reviewed or endorsed it. Sunlight and pictures: NASA POWER, Blue Marble, Black Marble and GIBS. Cities: GeoNames. Borders: Natural Earth.</p></footer>
+  <footer><p>Made by Samuel Adeniyi. The code was written with Claude, an AI made by Anthropic.</p><p>Independent student work. NASA and Google have not reviewed or endorsed it. Sunlight and pictures: NASA POWER, Blue Marble, Black Marble and GIBS. Cities: GeoNames. Borders: Natural Earth.</p></footer>
 </div>
 
 <style>

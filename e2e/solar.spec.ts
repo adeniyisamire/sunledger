@@ -9,7 +9,7 @@ const open = async (page: Page) => {
   await page.route(/^https:/, (r) => { sent.push(r.request().url()); return r.abort(); });
   await page.addInitScript(() => ((window as any).SUNLEDGER_TEST = true));
   await page.goto('/#globe');
-  await expect(page.locator('.body h1')).toHaveText('Skyline High School');
+  await expect(page.locator('.body h1')).toHaveText('Seattle');
   return { errors, sent };
 };
 
@@ -17,7 +17,7 @@ test('the website leads to a city on the globe and back', async ({ page }) => {
   await page.route(/^https:/, (r) => r.abort());
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('What could the sun do for your city?');
-  await expect(page.locator('.hero')).toContainText('Made by Samuel Adeniyi // Skyline High School');
+  await expect(page.locator('.hero')).toContainText('Made by Samuel Adeniyi');
   await page.getByLabel('Find a city').fill('ile-if');
   await page.getByRole('button', { name: /Ile-Ife, Osun State, Nigeria/ }).click();
   await expect(page.locator('.body h1')).toHaveText('Ile-Ife');
@@ -51,9 +51,9 @@ test('every city has its own facts, and searching flies down to it', async ({ pa
   expect(errors).toEqual([]);
 });
 
-test('starts at Skyline High School and draws a globe', async ({ page }) => {
+test('starts in Seattle and draws a globe', async ({ page }) => {
   const { errors } = await open(page);
-  await expect(page.locator('header')).toContainText('Made by Samuel Adeniyi // Skyline High School');
+  await expect(page.locator('header')).toContainText('Made by Samuel Adeniyi');
   await expect(page.locator('.stage canvas')).toBeVisible();
   // The picture must hold real colour, not a blank or black square.
   const shot = await page.locator('.stage').screenshot();

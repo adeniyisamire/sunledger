@@ -43,7 +43,7 @@ Image.fromarray(rgb).save("public/nasa.png", optimize=True)
 
 # The bundled numbers must match what NASA's own service answers.
 N = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"]
-for name, a, o in [("Skyline", 47.6, -122.03), ("Phoenix", 33.45, -112.07), ("London", 51.51, -.13), ("Ile-Ife", 7.48, 4.56), ("Sydney", -33.87, 151.21), ("Delhi", 28.61, 77.21), ("Denver", 39.74, -104.99), ("Quito", -.18, -78.47)]:
+for name, a, o in [("Sammamish", 47.6, -122.03), ("Phoenix", 33.45, -112.07), ("London", 51.51, -.13), ("Ile-Ife", 7.48, 4.56), ("Sydney", -33.87, 151.21), ("Delhi", 28.61, 77.21), ("Denver", 39.74, -104.99), ("Quito", -.18, -78.47)]:
     p = requests.get("https://power.larc.nasa.gov/api/temporal/climatology/point", params=dict(parameters="ALLSKY_SFC_SW_DWN,T2M,CLOUD_AMT", community="RE", latitude=a, longitude=o, format="JSON"), timeout=60).json()
     q = p["properties"]["parameter"]; r, c = int(90 - a), int(o + 180)
     print("CHECK", name, p["parameters"]["ALLSKY_SFC_SW_DWN"]["units"], "sun", [round(q["ALLSKY_SFC_SW_DWN"][m] - S1[i, r, c], 3) for i, m in enumerate(N)], "air", round(np.mean([q["T2M"][m] - T1[i, r, c] for i, m in enumerate(N)]), 2), "cloud", round(np.mean([q["CLOUD_AMT"][m] - C1[i, r, c] for i, m in enumerate(N)]), 2), p["header"].get("range") or p["header"].get("start"))

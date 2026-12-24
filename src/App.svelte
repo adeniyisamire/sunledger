@@ -16,7 +16,7 @@
   import { H as ROWS, loadRecord, recordAt, sunCell, W as COLS } from './lib/world';
   import { EXAMPLE, fromAverage, type Place, type Weather } from './lib/climate';
   import { like as sameAs, PANEL_KW, SLOPES } from './lib/everyday';
-  import { at, byId, byIso, cities, countries, countryAt, countryName, findPlaces, middle, shapes, shareIn, SKYLINE, type Country } from './lib/geo';
+  import { at, byId, byIso, cities, countries, countryAt, countryName, findPlaces, middle, shapes, shareIn, START, type Country } from './lib/geo';
   import { Globe, type Pin } from './lib/globe';
   import { FADE, money, YEARS } from './lib/money';
   import { LABELS, mix, RAMP, step, SUN_TOP } from './lib/scale';
@@ -141,7 +141,7 @@
     void loadClearSky(file('clearsky.png')).then(() => (clearReady = true), () => {});
     recordReady = loadRecord(file('nasa.png')); recordReady.then(() => (skyReady = true), () => {});
     const clock = setInterval(() => globe?.setTime(new Date()), 60000);
-    if (start) void go(start); else void go(SKYLINE, true);
+    if (start) void go(start); else void go(START, true);
     return () => { removeEventListener('resize', resize); clearInterval(clock); globe?.stop(); };
   });
   const sunAt = (lat: number, lon: number, m: number) => recordAt(lat, lon)?.sun[m] ?? 0;
@@ -203,7 +203,7 @@
 <div class={["app", askOpen && "ask"]}>
   <header>
     <div class="title"><a class="name" href="#top" aria-label="Sunledger, home"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#5b8def" stroke-width="2.4" /><path d="M3 16a13 13 0 0 1 26 0z" fill="#ffe14d" /><path d="M3 16h26" stroke="#fff" stroke-width="2.4" /></svg>Sunledger</a>
-      <p class="by">Made by Samuel Adeniyi <span>// Skyline High School</span></p></div>
+      <p class="by">Made by Samuel Adeniyi</p></div>
     <div class="search">
       <input type="search" autocomplete="off" aria-label="City, or latitude and longitude" placeholder="Search any city, or 47.61, -122.33" bind:value={query} onkeydown={(e) => { if (e.key === 'Enter' && found[0]) void go(found[0]); }} />
       {#if found.length}<ul>{#each found as p, i (i)}<li><button onclick={() => go(p)}>{p.name}, {p.region && p.region !== p.name ? `${p.region}, ` : ''}{countryName(p.iso)}</button></li>{/each}</ul>{:else if query.trim().length > 2}<p>No city of 50,000 or more matches. Try a bigger one nearby, or coordinates.</p>{/if}
@@ -284,10 +284,10 @@
         <p><span class="measured">Recorded</span> sunlight comes from <a href="https://power.larc.nasa.gov">NASA POWER</a>, which works it out from satellite observations averaged over many years and a wide area. It is not a reading taken at your address. The whole record, for 2001 to 2025, comes with the site, so your searches stay in your browser. The close-up pictures are the exception: they load from NASA, which can see which area was asked for.</p>
         <p>The model follows the sun’s path through a typical day of each month, turns the light onto your panels, and takes off heat, reflection, inverter and other losses.</p>
         <p>We checked it against a detailed hourly simulation at two US sites in eight directions each. Over a year it was within 3.4%. Single months were up to 29% out. {known.ready ? `Results from ${known.open} real roofs are in the Roofs tab.` : 'It hasn’t been checked against enough real roofs yet. You can help in the Roofs tab.'}</p>
-        <p>We also compared it with <a href="https://pvwatts.nrel.gov">PVWatts</a>, the US government’s calculator, in 25 cities on five continents. In 22 it was within 7%. It read 11% high at Skyline High School and in Nairobi, and 9% high in London. Most of the Nairobi and London gaps are in NASA’s sunlight, which is averaged over a wide area. At Skyline that explains only about half, and we haven’t found the rest.</p>
+        <p>We also compared it with <a href="https://pvwatts.nrel.gov">PVWatts</a>, the US government’s calculator, in 25 cities on five continents. In 22 it was within 7%. It read 11% high in Sammamish, near Seattle, and in Nairobi, and 9% high in London. Most of the Nairobi and London gaps are in NASA’s sunlight, which is averaged over a wide area. In Sammamish that explains only about half, and we haven’t found the rest.</p>
         <p>The clear-sky outline on the City tab is calculated from haze and elevation maps. Sunlight, estimates and city colours all use NASA’s record, which includes cloud.</p>
         <p>AI never does the arithmetic. In the version on claude.ai, Claude reads questions and calls the same tested calculator you see here.</p>
-        <h2>Who made it</h2><p>Made by Samuel Adeniyi, a student at Skyline High School in Sammamish, Washington. The code was written with Claude, made by Anthropic. This is independent work. NASA, Google and Skyline have not reviewed or endorsed it.</p>
+        <h2>Who made it</h2><p>Made by Samuel Adeniyi, a high school student. The code was written with Claude, made by Anthropic. This is independent work. NASA and Google have not reviewed or endorsed it.</p>
         <p class="soft">Earth images: NASA Blue Marble and Black Marble. Borders: Natural Earth. Cities: GeoNames. Close-ups: NASA GIBS.</p>
       {/if}
     </div>

@@ -60,7 +60,7 @@ Both sides use the same heat, weak-light, inverter and loss formulas. So this te
 
 | City | Sunledger, kWh per kW | PVWatts | Gap | Light alone |
 |---|---|---|---|---|
-| Skyline HS, Sammamish | 1,140 | 1,022 | +12% | +6% |
+| Sammamish, Washington | 1,140 | 1,022 | +12% | +6% |
 | Portland, Oregon | 1,201 | 1,153 | +4% | +1% |
 | San Francisco | 1,534 | 1,592 | -4% | -4% |
 | Phoenix | 1,785 | 1,788 | 0% | 0% |
@@ -96,7 +96,7 @@ Both sides use the same heat, weak-light, inverter and loss formulas. So this te
 | Tokyo | 1,259 | 1,307 | -4% | -3% |
 | Sydney | 1,445 | 1,520 | -5% | -4% |
 
-The first eight cities showed that cloudy places read too high. The weak-light and inverter steps were added because of that, using typical values that were not adjusted afterwards to fit these results. They moved Skyline from 13% high to 12%. That is a small gain, and most of the gap remains.
+The first eight cities showed that cloudy places read too high. The weak-light and inverter steps were added because of that, using typical values that were not adjusted afterwards to fit these results. They moved Sammamish from 13% high to 12%. That is a small gain, and most of the gap remains.
 
 PVWatts is a model too. Agreeing with it is not proof of being right.
 
@@ -112,10 +112,10 @@ Limits: people choose to take part, which may favour well-kept systems. One year
 
 ## Known gaps
 
-**Seattle reads high.** At Skyline High School, 30° facing south, Sunledger gives 1,140 kWh a year for each kW. PVWatts gives 1,022, and [Seattle City Light](https://seattle.gov/city-light/business-solutions/renewable-energy-services/solar-programs-for-businesses) says an unshaded system typically makes about 1,000. NASA's record puts about 6% more light on the panel than the one PVWatts uses. The rest of the gap has not been explained. The app prints a warning beside any estimate near Seattle.
+**Seattle reads high.** In Sammamish, 30° facing south, Sunledger gives 1,140 kWh a year for each kW. PVWatts gives 1,022, and [Seattle City Light](https://seattle.gov/city-light/business-solutions/renewable-energy-services/solar-programs-for-businesses) says an unshaded system typically makes about 1,000. NASA's record puts about 6% more light on the panel than the one PVWatts uses. The rest of the gap has not been explained. The app prints a warning beside any estimate near Seattle.
 
 **Another corrected mistake.** Until version 0.5, the red pin was drawn 16 pixels to the right of its place, because of a clash of style names. The figures were not affected.
 
-**A corrected mistake.** Until version 0.4, shared readings were rounded to the nearest half degree. NASA averages sunlight over one-degree squares, so rounding could pick up the square next door. Near Skyline that gave about 1,270 kWh for each kW instead of about 1,160, and an earlier note here blamed all of it on NASA. Readings now use the middle of the square the place is really in. This was checked in six cities, and NASA returned the same sunlight for both points each time.
+**A corrected mistake.** Until version 0.4, shared readings were rounded to the nearest half degree. NASA averages sunlight over one-degree squares, so rounding could pick up the square next door. Near Sammamish that gave about 1,270 kWh for each kW instead of about 1,160, and an earlier note here blamed all of it on NASA. Readings now use the middle of the square the place is really in. This was checked in six cities, and NASA returned the same sunlight for both points each time.
 
 No shade, mountains, snow cover, local dust, or difference between morning and afternoon cloud. "Grid emissions matched" uses the average grid, not the power stations that solar would actually displace.

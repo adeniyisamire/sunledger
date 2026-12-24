@@ -1,19 +1,19 @@
 # Sunledger
 
-**Made by Samuel Adeniyi // Skyline High School**
+**Made by Samuel Adeniyi**
 
 What could the sun do for your city? A globe of 11,592 cities. Search one and fly down to its lights, see its sunlight through the year, and estimate what solar panels would make there.
 
 ![The front page: a globe of cities coloured by what panels could make in each](docs/site.png)
 
-**Status:** version 0.6. The first public release is planned for January 1, 2027. Nobody outside the project has used it yet.
+**Status:** version 0.6. First made public on December 24, 2026. Nobody outside the project has tested it yet.
 
 ## What it does
 
 - **Every city of 50,000 people or more**, as a point of light coloured by what one kilowatt of panels could make there in a year. Click one or search for it.
 - **Close up:** the globe flies down to the city and loads NASA's pictures of the land and its night lights.
 - **City facts:** sunlight by month beside a cloudless sky, rank among all cities, a city abroad with a similar year of sun, local time, sunrise and sunset, weather, people and neighbours.
-- **Real sunlight, bundled:** NASA POWER's monthly averages for the whole planet, 2001 to 2025, come with the site. Searches stay in the browser.
+- **Real sunlight, bundled:** NASA POWER's monthly averages for the whole planet, 2001 to 2025, come with the site, so looking up a city needs no request to a data service. [Privacy](#privacy) says what does leave the browser.
 - **25 years of change:** solar's share of each country's electricity from 2000 to 2025, played like a film.
 - **Ask:** "What are the best cities for solar panels?", "Compare India and China", "What size covers 9,000 kWh in Seattle?" The answer lights up the globe.
 - **Every direction at once:** a dial shows how well each slope and compass bearing would do.
@@ -50,11 +50,11 @@ AI never does the arithmetic. Language models make mistakes with numbers, and th
 
 | Compared with | Result |
 |---|---|
-| [PVWatts](https://pvwatts.nrel.gov), the US government's calculator, in 25 cities on five continents | Within 7% in 22. **11% high at Skyline High School**, near Seattle, and in Nairobi. 9% high in London |
+| [PVWatts](https://pvwatts.nrel.gov), the US government's calculator, in 25 cities on five continents | Within 7% in 22. **11% high in Sammamish**, near Seattle, and in Nairobi. 9% high in London |
 | A detailed hourly simulation at two US sites, eight directions each | Within 3.4% over a year. Single months up to 29% out |
 | Meters on real roofs | Not done. 20 readings are needed |
 
-At Skyline, about half of the gap comes from NASA's sunlight record. The cause of the rest is not known. The app says so near Seattle and shows the local utility's lower figure. PVWatts had no answer for São Paulo, so nowhere in South America has been compared. [METHOD.md](METHOD.md) has every city and how to repeat the check.
+In Sammamish, about half of the gap comes from NASA's sunlight record. The cause of the rest is not known. The app says so near Seattle and shows the local utility's lower figure. PVWatts had no answer for São Paulo, so nowhere in South America has been compared. [METHOD.md](METHOD.md) has every city and how to repeat the check.
 
 Sunledger cannot see shade. NASA's sunlight is an average over about 100 km, and the clear-sky outline is calculated, not observed. Close-up pictures load from NASA's image service, which can see which area was asked for. Treat results as first estimates, not quotes or financial advice.
 
@@ -80,8 +80,8 @@ To refresh NASA's record and the city list, run the **NASA record** workflow, th
 
 ## Privacy
 
-Searching sends the place's coordinates to NASA. Nothing else leaves the browser, and nothing is stored.
+What you type stays in your browser, and so do the sums. Close-up pictures load from NASA's image service, so NASA can see which area the globe is showing, but not the words you typed. Your choice of units is remembered in your own browser. GitHub hosts the site and, like any web host, can see visitors' IP addresses. If you choose to share a roof reading, it becomes a public GitHub post.
 
 ## Credits
 
-Directed by Samuel Adeniyi, a student at Skyline High School in Sammamish, Washington. The code was written with Claude, an AI assistant made by Anthropic. MIT licence for the code; the data keeps its own terms, listed in METHOD.md. NASA, Google and Skyline have not reviewed or endorsed this project.
+Directed by Samuel Adeniyi, a high school student. The code was written with Claude, an AI assistant made by Anthropic. MIT licence for the code; the data keeps its own terms, listed in METHOD.md. NASA and Google have not reviewed or endorsed this project.
