@@ -42,7 +42,7 @@ AI never does the arithmetic. Language models make mistakes with numbers, and th
 
 ## How accurate it is
 
-Over a year it came within 3.3% of a detailed hourly simulation at two sites, in eight directions each. Single months can be much further out. It has not been compared with meters on real roofs. It cannot see shade. The clear-sky layer is calculated, not observed. Treat estimates as first estimates, not quotes or financial advice.
+Over a year it came within 3.3% of a detailed hourly simulation at two sites, in eight directions each. Single months can be much further out. That test used the same sunlight for both, so it does not cover errors in NASA's record. Near Seattle, Sunledger's result is about a quarter above the local utility's rule of thumb, and the app says so. It has not been compared with meters on real roofs. It cannot see shade. The clear-sky layer is calculated, not observed. Treat estimates as first estimates, not quotes or financial advice.
 
 ## Run it
 

@@ -3,6 +3,7 @@ import { answerByClaude, answerByRules, countriesIn, EXAMPLES, findCountry, make
 import { EXAMPLE } from '../src/lib/climate';
 import { countries } from '../src/lib/geo';
 import { overhead, toPlace, toVector } from '../src/lib/globe';
+import { nearby } from '../src/lib/local';
 import { mix } from '../src/lib/scale';
 
 const setup = () => { const highlight = vi.fn(), visit = vi.fn(); return { highlight, visit, tools: makeTools({ weather: async () => EXAMPLE.weather, effects: { highlight, visit } }) }; };
@@ -41,6 +42,14 @@ describe('reading questions', () => {
     expect((await ask('how much would my roof make?')).a.text).toContain('Which city?');
   });
   it('never calls the rules AI', async () => expect((await ask(EXAMPLES[0])).a.ai).toBe(false));
+});
+
+describe('local check', () => {
+  it('warns where a published local figure disagrees, and only there', async () => {
+    expect((await ask('How much would 5 kW make in Seattle?')).a.text).toContain('Seattle City Light says');
+    expect((await ask('How much would 5 kW make in Phoenix?')).a.text).not.toContain('City Light');
+    expect(nearby(47.6, -122.03)?.perKw).toBe(1000); expect(nearby(45.5, -122.6)).toBeUndefined();
+  });
 });
 
 describe('asking Claude', () => {

@@ -6,6 +6,7 @@
 import { direction, whole } from './advice';
 import type { Place, Weather } from './climate';
 import { countries, countryName, findPlaces, type Country } from './geo';
+import { against, nearby } from './local';
 import { ENOUGH, summary, type Roof } from './roofs';
 import { everyAngle, produce } from './solar';
 
@@ -57,7 +58,9 @@ export function makeTools(world: World): Tool[] {
     if (i.yearly_use_kwh > 0) kw = i.yearly_use_kwh / produce(p.lat, w, { tilt, facing, losses, kw: 1 }).annual;
     const o = produce(p.lat, w, { tilt, facing, losses, kw });
     world.effects.visit(p, w, +kw.toFixed(1), tilt, facing);
-    return { place: `${p.name}, ${countryName(p.iso)}`, kw: +kw.toFixed(1), tilt_degrees: tilt, faces: direction(facing), kwh_per_year: Math.round(o.annual), lowest_month_kwh: Math.round(Math.min(...o.monthly)), highest_month_kwh: Math.round(Math.max(...o.monthly)), sunlight_from: w.source, best_tilt: best.tilt, best_direction: direction(best.facing) };
+    const l = nearby(p.lat, p.lon), gap = l ? against(best.value * 0.86, l) : 0;
+    const caution = l && Math.abs(gap) > 0.08 ? `${l.who} says unshaded panels there usually make about ${whole(l.perKw)} kWh a year for each kW, so this estimate may be about ${Math.round(Math.abs(gap) * 100)}% too ${gap > 0 ? 'high' : 'low'}.` : undefined;
+    return { ...(caution ? { local_check_you_must_mention: caution } : {}), place: `${p.name}, ${countryName(p.iso)}`, kw: +kw.toFixed(1), tilt_degrees: tilt, faces: direction(facing), kwh_per_year: Math.round(o.annual), lowest_month_kwh: Math.round(Math.min(...o.monthly)), highest_month_kwh: Math.round(Math.max(...o.monthly)), sunlight_from: w.source, best_tilt: best.tilt, best_direction: direction(best.facing) };
   };
   return [
     { name: 'rank_countries', description: 'Rank countries by a solar measure and light them up on the globe. Use for "which places use solar", most, least, fastest.', inputSchema: { type: 'object', properties: { by: { type: 'string', enum: Object.keys(BY) }, lowest: { type: 'boolean', description: 'true for the smallest first' }, count: { type: 'integer', minimum: 1, maximum: 25 } }, required: ['by'] },
@@ -96,7 +99,7 @@ export async function answerByRules(question: string, tools: Tool[]): Promise<An
     const where = [...(spot ?? [])].reverse().find((s) => findPlaces(s.replace(/[?.!]+$/, ''))[0]);
     if (where) {
       const r = await run('estimate_solar', { place: where.replace(/[?.!]+$/, ''), kw, yearly_use_kwh: /\b(size|cover|need|match|how big|how many)\b/.test(low) ? use : undefined });
-      return { ai: false, used: ['Solar estimate'], text: `In ${r.place}, ${r.kw} kW facing ${r.faces} at ${r.tilt_degrees}° would make about ${whole(r.kwh_per_year)} kWh a year${use && r.kwh_per_year ? `, which ${Math.abs(r.kwh_per_year / use - 1) < 0.03 ? 'matches' : 'compares with'} ${whole(use)} kWh of use` : ''}. The weakest month makes ${whole(r.lowest_month_kwh)} kWh and the strongest ${whole(r.highest_month_kwh)}. Sunlight comes from ${r.sunlight_from}.` };
+      return { ai: false, used: ['Solar estimate'], text: `In ${r.place}, ${r.kw} kW facing ${r.faces} at ${r.tilt_degrees}° would make about ${whole(r.kwh_per_year)} kWh a year${use && r.kwh_per_year ? `, which ${Math.abs(r.kwh_per_year / use - 1) < 0.03 ? 'matches' : 'compares with'} ${whole(use)} kWh of use` : ''}. The weakest month makes ${whole(r.lowest_month_kwh)} kWh and the strongest ${whole(r.highest_month_kwh)}. Sunlight comes from ${r.sunlight_from}.${r.local_check_you_must_mention ? ` ${r.local_check_you_must_mention}` : ''}` };
     }
     if (!named.length) return { ai: false, used: [], text: 'Which city? Try “How much would 6 kW make in Phoenix?”, or give latitude and longitude.' };
   }

@@ -50,4 +50,6 @@ Limits: people choose to take part, which may favour well-kept systems. One year
 
 ## Known gaps
 
+**Seattle looks too high.** For 5 kW facing south at 25° near Sammamish, the model with NASA's record gives 6,333 kWh a year, or 1,267 for each kW. [Seattle City Light](https://seattle.gov/city-light/business-solutions/renewable-energy-services/solar-programs-for-businesses) says an unshaded system typically makes about 1,000. The likely cause is the sunlight record, which averages over a wide area, but that has not been shown. The app prints this check beside any estimate near Seattle. Local figures are kept in `src/lib/local.ts`, and other cities have not been compared yet.
+
 No shade, mountains, snow cover, local dust, or difference between morning and afternoon cloud. "Grid emissions matched" uses the average grid, not the power stations that solar would actually displace.
