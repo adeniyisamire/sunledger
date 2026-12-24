@@ -67,6 +67,7 @@ npm run dev
 |---|---|
 | `npm test` | Unit tests, including the comparison with pvlib |
 | `npx playwright install chromium && npm run e2e` | Browser tests |
+| `npm run site` | Puts the public website together in `pages/`: the front page from `site/`, with the globe at `/globe/` |
 | `npm run e2e:other` | The same browser tests in Firefox and WebKit, Safari's engine |
 | `npm run e2e:live` | Asks the real NASA service |
 | `npm run build` | Type-check and build a static site in `dist/` |

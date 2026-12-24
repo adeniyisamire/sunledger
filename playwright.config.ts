@@ -11,5 +11,8 @@ export default defineConfig({
     { name: 'firefox', use: { browserName: 'firefox', headless: !process.env.CI, launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false } } } },
     { name: 'webkit', use: { browserName: 'webkit' } },
   ],
-  webServer: { command: 'npm run build && npm run preview -- --port 4175 --bypass-lock', url: 'http://localhost:4175', reuseExistingServer: true },
+  webServer: [
+    { command: 'npm run build && npm run preview -- --port 4175 --bypass-lock', url: 'http://localhost:4175', reuseExistingServer: true },
+    { command: 'npm run preview -- --outDir pages --port 4176 --bypass-lock', url: 'http://localhost:4176/icon.svg', reuseExistingServer: true },
+  ],
 });

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sunledger, a globe of the world’s solar power</title>
+    <meta name="description" content="Spin a globe of the world’s solar power and see what panels would make almost anywhere. Made by Samuel Adeniyi // Skyline High School." />
+    <meta name="author" content="Samuel Adeniyi, Skyline High School" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Sunledger, a globe of the world’s solar power" />
+    <meta property="og:description" content="Made by Samuel Adeniyi // Skyline High School" />
+    <meta property="og:url" content="https://adeniyisamire.github.io/sunledger/" />
+    <meta property="og:image" content="https://adeniyisamire.github.io/sunledger/img/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <div class="mark">
+        <svg viewBox="0 0 32 32" width="34" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#5b8def" stroke-width="2.4" /><path d="M3 16a13 13 0 0 1 26 0z" fill="#ffe14d" /><path d="M3 16h26" stroke="#fff" stroke-width="2.4" /></svg>
+        Sunledger
+        <small>Made by Samuel Adeniyi <span>// Skyline High School</span></small>
+      </div>
+      <nav aria-label="On this page"><a href="#globe">The globe</a><a href="#samuel">About me</a><a href="#accuracy">Accuracy</a><a href="#help">Get in touch</a></nav>
+    </header>
+    <main id="main">
+      <div class="hero">
+        <div class="words">
+          <h1>See where the world runs on sunlight</h1>
+          <p>Spin the globe, watch 25 years of change, and find out what solar panels would make almost anywhere.</p>
+          <a class="go" href="./globe/">Open the globe</a>
+        </div>
+        <figure class="earth">
+          <img src="img/earth.webp" width="1500" height="1500" alt="Earth from space, with a yellow line from Skyline High School in Sammamish, Washington, to Ile-Ife, Nigeria." />
+          <!--line-->
+          <div class="place p1" aria-hidden="true">Skyline High School</div>
+          <div class="place p2" aria-hidden="true">Ile-Ife, Nigeria</div>
+        </figure>
+      </div>
+
+      <section id="globe">
+        <h2>One globe, 213 countries and territories</h2>
+        <figure class="shot" tabindex="0" aria-label="Picture of the globe. Scrolls sideways on small screens.">
+          <img src="img/app.webp" width="1440" height="860" loading="lazy" alt="Sunledger showing Africa and Europe coloured by solar’s share of electricity, with the leading countries labelled, an estimate for a rooftop on the left and an answered question on the right." />
+          <figcaption>Sunledger answering “Which places on Earth use solar the most?”</figcaption>
+        </figure>
+        <div class="uses">
+          <div><h3>Watch solar grow</h3><p>Press play to see each country’s share of electricity from solar, from 2000 to 2025.</p></div>
+          <div><h3>Estimate a roof</h3><p>Pick any of 4,442 cities or a point on the map. NASA’s sunlight record and the angle of the panels do the rest.</p></div>
+          <div><h3>Ask a question</h3><p>Compare countries or size a system in plain words. Each answer comes from the same data you see on the globe.</p></div>
+        </div>
+      </section>
+
+      <section class="me" id="samuel">
+        <div class="two">
+          <h2>I’m Samuel Adeniyi, and I brought solar power to my grandparents’ home</h2>
+          <div>
+            <p>My grandparents live in Ile-Ife, Nigeria, where many families rely on candles, lamps and generators. With my parents’ support, I designed and installed small solar systems there, starting with theirs. The project has reached more than 100 people, and a neighboring school went solar after seeing it. I raise about $1,000 a year and go back each summer to look after the systems.</p>
+            <p>I’m in the class of 2028 at Skyline High School in Sammamish, Washington. I’m the electrical lead for Spartabots, FIRST Robotics Team 2976, and I started a free engineering camp for middle schoolers.</p>
+            <p>I directed Sunledger, and its code was written with Claude, an AI assistant made by Anthropic.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="close" id="accuracy">
+        <div class="two">
+          <div>
+            <h2>How close is it?</h2>
+            <p>Sunledger was compared with PVWatts, the US government’s solar calculator, in {{cities}} cities. In {{near}} of them the two were within 7% of each other.</p>
+            <p>It reads too high at my own school. NASA’s sunlight record explains about half of that gap. The rest is still unexplained.</p>
+            <p>It hasn’t been checked against enough real roofs yet, and it can’t see shade. Use it for a first estimate, not a quote.</p>
+          </div>
+          <div>
+            <h3>Yearly output compared with PVWatts, one dot for each city</h3>
+            <!--chart-->
+            <details>
+              <summary>See every city</summary>
+              <table>
+                <thead><tr><th scope="col">City</th><th scope="col">Sunledger, kWh per kW</th><th scope="col">PVWatts</th><th scope="col">Gap</th></tr></thead>
+                <tbody><!--rows--></tbody>
+              </table>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="help" id="help">
+        <h2>How I hope it can help</h2>
+        <ul>
+          <li><h3>Families thinking about solar</h3><p>A free first answer to “what would panels make here?”, in almost any country.</p></li>
+          <li><h3>Teachers and students</h3><p>A way to explore NASA’s sunlight data without writing any code.</p></li>
+          <li><h3>People who work on Earth data</h3><p>Solar owners can share a year of real output, tied only to a square about 110 km wide. With enough readings, anyone could see how satellite estimates compare with real roofs.</p></li>
+          <li><h3>Tell me what’s wrong with it</h3><div><p>If you know solar, maps or Earth data, I’d really like to hear what I should fix or build next.</p><a class="go" href="mailto:adeniyisamire@gmail.com?subject=Sunledger">Email Samuel</a></div></li>
+        </ul>
+      </section>
+    </main>
+    <footer>
+      <p><strong>Made by Samuel Adeniyi // Skyline High School</strong></p>
+      <p>Sunlight and temperature: <a href="https://power.larc.nasa.gov">NASA POWER</a>. Earth images: NASA Blue Marble. Electricity data: <a href="https://github.com/owid/energy-data">Our World in Data</a>, from Ember and the Energy Institute. The code is open source under the MIT licence, on <a href="https://github.com/adeniyisamire/sunledger">GitHub</a>.</p>
+      <p>This is independent student work. NASA, Google and Skyline High School have not reviewed or endorsed it. This page has no trackers or cookies.</p>
+    </footer>
+  </body>
+</html>
