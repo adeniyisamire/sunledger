@@ -31,7 +31,7 @@ Money uses level prices and 0.5% less output each year for 25 years, with no int
 
 ## The bundled record
 
-`public/nasa.png` holds twelve months on a one-degree grid. Red is sunlight in steps of 0.04 kWh/m² a day, green is air temperature in half degrees, and blue is cloud cover in half percents. When it was built on 23 December 2026, NASA's own service was asked for eight places from Quito to London. Sunlight and cloud matched to the last digit shown. Rounding to these steps moves a yearly estimate by about 0.3% or less in the 18 cities checked.
+`public/nasa.png` holds twelve months on a one-degree grid. Red is sunlight in steps of 0.04 kWh/m² a day, green is air temperature in half degrees, and blue is cloud cover in half percents. When it was built on 23 December 2026, NASA's own service was asked for eight places from Quito to London. Sunlight and cloud matched to the last digit shown. Rounding to these steps moves a yearly estimate by about 0.3% or less in the cities checked.
 
 NASA's temperatures are finer, at about half a degree. Averaged to one degree they were up to 4.6°C off, at Quito. So each city carries its own correction. A point clicked away from a listed city has none, which can move an estimate by about 2% in mountains.
 
@@ -82,16 +82,25 @@ Both sides use the same heat, weak-light, inverter and loss formulas. So this te
 | Salt Lake City | 1,603 | 1,523 | +5% | +3% |
 | Los Angeles | 1,755 | 1,705 | +3% | +4% |
 
-**Rest of the world, also looked at afterwards.** Typical gap 9%, largest 9%.
+**Rest of the world, also looked at afterwards.** Typical gap 3%, largest 11%.
 
 | City | Sunledger, kWh per kW | PVWatts | Gap | Light alone |
 |---|---|---|---|---|
 | London | 1,007 | 925 | +9% | +10% |
 | Madrid | 1,523 | 1,511 | +1% | +1% |
+| Berlin | 951 | 957 | -1% | 0% |
+| Ile-Ife, Nigeria | 1,201 | 1,243 | -3% | -6% |
+| Nairobi | 1,401 | 1,264 | +11% | +11% |
+| Cape Town | 1,705 | 1,664 | +2% | +5% |
+| Delhi | 1,435 | 1,442 | 0% | -4% |
+| Tokyo | 1,259 | 1,307 | -4% | -3% |
+| Sydney | 1,445 | 1,520 | -5% | -4% |
 
 The first eight cities showed that cloudy places read too high. The weak-light and inverter steps were added because of that, using typical values that were not adjusted afterwards to fit these results. They moved Skyline from 13% high to 12%. That is a small gain, and most of the gap remains.
 
 PVWatts is a model too. Agreeing with it is not proof of being right.
+
+It looked at first as if cloudy places read high. Seven more cities showed that this is wrong: cloudy Berlin is almost exact, and Nairobi is 11% high. In Nairobi and London the gap is in NASA's sunlight. PVWatts gave no answer for São Paulo.
 
 PVGIS, the European Commission's calculator, was offline when this was written, so it has not been compared.
 

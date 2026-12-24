@@ -15,6 +15,7 @@
   import { clearSky, loadClearSky, yearly } from './lib/clearsky';
   import { H as ROWS, loadRecord, recordAt, sunCell, W as COLS } from './lib/world';
   import { EXAMPLE, fromAverage, type Place, type Weather } from './lib/climate';
+  import { like as sameAs, PANEL_KW, SLOPES } from './lib/everyday';
   import { at, byId, byIso, cities, countries, countryAt, countryName, findPlaces, middle, shapes, shareIn, SKYLINE, type Country } from './lib/geo';
   import { Globe, type Pin } from './lib/globe';
   import { FADE, money, YEARS } from './lib/money';
@@ -33,10 +34,11 @@
   // ---- the estimate ----
   let place = $state<Place>(EXAMPLE.place), weather = $state.raw<Weather>(EXAMPLE.weather);
   let query = $state(''), busy = $state(false), failed = $state<{ place: Place; why: string } | null>(null), own = $state(4);
-  let kw = $state(5), tilt = $state(25), facing = $state(180), loss = $state(14);
+  let kw = $state(4.8), tilt = $state(25), facing = $state(180), loss = $state(14);
   let use = $state(9000), price = $state(0.17), sell = $state(0.05), self = $state(40), cost = $state(14000), touched = $state(false);
   const n = (v: number | null | undefined, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number(v) || 0));
   const array = $derived({ kw: n(kw, 0, 10000), tilt: n(tilt, 0, 90), facing: n(facing, 0, 360) % 360, losses: n(loss, 0, 90) / 100 });
+  const count = $derived(Math.max(1, Math.round(array.kw / PANEL_KW)));
   const bill = $derived({ use: n(use, 0, 1e9), price: n(price, 0, 1e6), sell: n(sell, 0, 1e6), self: n(self, 0, 100) / 100, cost: n(cost, 0, 1e12) });
   const out = $derived(produce(place.lat, weather, array)), angles = $derived(everyAngle(place.lat, weather, array.losses));
   const local = $derived(nearby(place.lat, place.lon)), ideal = $derived(everyAngle(place.lat, weather).best.value), offBy = $derived(local ? against(ideal, local) : 0);
@@ -195,7 +197,7 @@
     { name: 'Pays for itself', value: cash.payback === null ? `Not within ${YEARS} years` : `In ${cash.payback.toFixed(1)} years`, raw: cash.payback === null ? `not within ${YEARS}` : cash.payback.toFixed(1), unit: 'years', kind: 'estimate', from: `level prices and ${FADE * 100}% less output each year` },
     ...(avoided !== null && country ? [{ name: 'Grid emissions matched', value: `${whole(avoided)} kg CO₂e a year`, raw: Math.round(avoided), unit: 'kg CO2e per year', kind: 'estimate' as const, from: `the average grid in ${country.name}, ${whole(country.carbon!)} g per kWh in ${country.carbonYear}` }] : []),
   ]);
-  const TABS = [['city', 'City'], ['array', 'Array'], ['money', 'Money'], ['roofs', 'Roofs'], ['countries', 'Countries'], ['about', 'About']] as const;
+  const TABS = [['city', 'City'], ['array', 'Panels'], ['money', 'Savings'], ['roofs', 'Roofs'], ['countries', 'Countries'], ['about', 'About']] as const;
 </script>
 
 <div class={["app", askOpen && "ask"]}>
@@ -244,20 +246,25 @@
         {#if failed}<div class="failed" role="alert"><p>{failed.why} The figures below are still for {place.name}. Reload the page, or enter a yearly average for {failed.place.name.split(',')[0]}.</p>
           <label>Sunlight, in kWh per square metre per day <input type="number" min="0.5" max="9" step="0.1" bind:value={own} /></label><button onclick={useOwn}>Use this number</button></div>{/if}
         <p class="big"><strong>{whole(out.annual)}</strong> kWh a year</p>
-        <p class="soft">{array.kw} kW facing {direction(array.facing)} at {array.tilt}°. That’s {Math.round((100 * out.annual) / Math.max(1, angles.best.value * array.kw))}% of the best direction. Drag the red dot to turn it.</p>
+        <p>That’s about {sameAs(out.annual)}.</p>
+        <p class="soft">{count === 1 ? '1 panel' : `${whole(count)} panels`} facing {direction(array.facing)}{array.tilt === 0 ? ', lying flat' : ` at a ${array.tilt}° slope`}. You’d get {Math.round((100 * out.annual) / Math.max(1, angles.best.value * array.kw))}% of what the best direction gives.</p>
         {#if local && Math.abs(offBy) > 0.08}<div class="local"><b>Local check</b><p>{local.who} says unshaded panels in {local.area} usually make about {whole(local.perKw)} kWh a year for each kW. Sunledger’s best case here is {whole(ideal)}, which is {Math.round(Math.abs(offBy) * 100)}% {offBy > 0 ? 'higher. Plan on the lower figure' : 'lower. The local figure may be the better guide'}. <a href={local.url} target="_blank" rel="noopener">Source</a></p></div>{/if}
         {#if known.ready}<p class="soft">On real unshaded roofs, half made {Math.round(known.low! * 100)}% to {Math.round(known.high! * 100)}% of the estimate. For this array that is {whole(produce(place.lat, weather, { ...array, losses: 0.14 }).annual * known.low!)} to {whole(produce(place.lat, weather, { ...array, losses: 0.14 }).annual * known.high!)} kWh.</p>{/if}
         <Dome {angles} bind:tilt bind:facing />
-        <div class="grid"><label>Size, kW <input type="number" min="0.1" step="0.5" bind:value={kw} /></label><label>Losses, % <input type="number" min="0" max="90" bind:value={loss} /></label><label>Slope, degrees <input type="number" min="0" max="90" step="5" bind:value={tilt} /></label><label>Compass bearing <input type="number" min="0" max="359" step="5" bind:value={facing} /></label></div>
+        <p class="soft">Bright yellow makes the most. Drag the red dot to turn your panels.</p>
+        <div class="grid"><label>How many panels? <input type="number" min="1" max="2000" step="1" value={count} oninput={(e) => { const v = Number(e.currentTarget.value); if (v > 0) kw = Math.round(v * PANEL_KW * 100) / 100; }} /></label>
+          <label>Which way do they face? <select value={String((Math.round(array.facing / 45) % 8) * 45)} onchange={(e) => (facing = Number(e.currentTarget.value))}>{#each [0, 45, 90, 135, 180, 225, 270, 315] as f (f)}<option value={String(f)}>{direction(f)[0].toUpperCase() + direction(f).slice(1)}</option>{/each}</select></label>
+          <label class="wide">How steep is the roof? <select value={String(array.tilt)} onchange={(e) => (tilt = Number(e.currentTarget.value))}>{#each SLOPES as [d, name] (d)}<option value={String(d)}>{name} ({d}°)</option>{/each}{#if !SLOPES.some(([d]) => d === array.tilt)}<option value={String(array.tilt)}>Your own ({array.tilt}°)</option>{/if}</select></label></div>
+        <details class="exact"><summary>Exact settings</summary><div class="grid"><label>Size, kW <input type="number" min="0.1" step="0.5" bind:value={kw} /></label><label>Losses, % <input type="number" min="0" max="90" bind:value={loss} /></label><label>Slope, degrees <input type="number" min="0" max="90" step="5" bind:value={tilt} /></label><label>Compass bearing <input type="number" min="0" max="359" step="5" bind:value={facing} /></label></div><p class="soft">One panel is counted as {PANEL_KW} kW. Losses are what dirt, wiring and a little shade take away. 14% is a common guess.</p></details>
         <h2>Month by month</h2><Bars monthly={out.monthly} use={bill.use / 12} />
-        <details><summary>See the numbers</summary><table><thead><tr><th>Month</th><th>Sun, kWh/m² a day</th><th>Output, kWh</th></tr></thead><tbody>{#each MONTH as m, i (m)}<tr><th>{m}</th><td>{weather.sun[i].toFixed(2)}</td><td>{whole(out.monthly[i])}</td></tr>{/each}</tbody></table></details>
+        <details><summary>See every month</summary><table><thead><tr><th>Month</th><th>Sun, kWh/m² a day</th><th>Output, kWh</th></tr></thead><tbody>{#each MONTH as m, i (m)}<tr><th>{m}</th><td>{weather.sun[i].toFixed(2)}</td><td>{whole(out.monthly[i])}</td></tr>{/each}</tbody></table></details>
         <h2>What could make it better</h2><ul class="tips">{#each tips as t (t.title)}<li><b>{t.title}</b><p>{t.detail}</p></li>{:else}<li>No sunlight or no panels to improve.</li>{/each}</ul>
       {:else if tab === 'money'}
-        <h2>What it’s worth</h2>
+        <h2>What could it save?</h2>
         <form class="grid" oninput={() => (touched = true)} onsubmit={(e) => e.preventDefault()}>
-          <p class="wide soft">{touched ? 'Use one currency throughout.' : 'These are example numbers. Put in yours, in any one currency.'}</p>
-          <label>Yearly use, kWh <input type="number" min="0" step="100" bind:value={use} /></label><label>Used as it’s made, % <input type="number" min="0" max="100" step="5" bind:value={self} /></label>
-          <label>You pay, per kWh <input type="number" min="0" step="0.01" bind:value={price} /></label><label>You’re paid, per kWh <input type="number" min="0" step="0.01" bind:value={sell} /></label>
+          <p class="wide soft">{touched ? 'Use one currency throughout.' : 'These are only examples. Your electricity bill has the real numbers. Any currency works.'}</p>
+          <label>Your yearly use, kWh <input type="number" min="0" step="100" bind:value={use} /></label><label>Solar you use right away, % <input type="number" min="0" max="100" step="5" bind:value={self} /></label>
+          <label>You pay, per kWh <input type="number" min="0" step="0.01" bind:value={price} /></label><label>You’re paid for extra, per kWh <input type="number" min="0" step="0.01" bind:value={sell} /></label>
           <label class="wide">Cost of the whole system <input type="number" min="0" step="500" bind:value={cost} /></label></form>
         <table class="ledger"><tbody>{#each ledger as r (r.name)}<tr><th>{r.name}<small><span class={r.kind}>{TAG[r.kind]}</span> {r.from}</small></th><td>{r.value}</td></tr>{/each}</tbody></table>
         <div class="row"><button onclick={saveEstimate}>Download (CSV)</button>{#if !inClaude}<button class="ghost" onclick={() => window.print()}>Print</button>{/if}</div>
@@ -268,7 +275,7 @@
         <h2>Compare up to three</h2>
         <select aria-label="Add a country" onchange={(e) => { const v = e.currentTarget.value; if (v && !picked.includes(v)) { choose(v); const m = middle(v); if (m) globe?.fly(m.lat, m.lon, 0.9); } e.currentTarget.value = ''; }}><option value="">Add a country</option>{#each countries as c (c.iso)}<option value={c.iso}>{c.name}</option>{/each}</select>
         <h3>Solar’s share of electricity</h3><Lines rows={compared} />
-        <table class="versus"><thead><tr><th>Country</th><th>Solar</th><th>Per person, kWh</th><th>Grid carbon, g/kWh</th></tr></thead><tbody>{#each compared as { c, color } (c.iso)}<tr><th><i style:background={color}></i>{c.name} <small>{c.year}</small></th><td>{c.share.toFixed(1)}%</td><td>{c.solarPerPerson == null ? 'No data' : whole(c.solarPerPerson)}</td><td>{c.carbon == null ? 'No data' : whole(c.carbon)}</td></tr>{/each}</tbody></table>
+        <table class="versus"><thead><tr><th>Country</th><th>Solar</th><th>Per person, kWh</th><th>CO₂ per kWh, g</th></tr></thead><tbody>{#each compared as { c, color } (c.iso)}<tr><th><i style:background={color}></i>{c.name} <small>{c.year}</small></th><td>{c.share.toFixed(1)}%</td><td>{c.solarPerPerson == null ? 'No data' : whole(c.solarPerPerson)}</td><td>{c.carbon == null ? 'No data' : whole(c.carbon)}</td></tr>{/each}</tbody></table>
         <details><summary>See all {countries.length}</summary><table><thead><tr><th>Country</th><th>Year</th><th>Solar</th></tr></thead><tbody>{#each sorted as c (c.iso)}<tr><th>{c.name}</th><td>{c.year}</td><td>{c.share.toFixed(1)}%</td></tr>{/each}</tbody></table></details>
         <div class="row"><button class="ghost" onclick={saveCountries}>Download all (CSV)</button></div>
         <p class="soft">From Ember (2026) and the Energy Institute (2026), processed by <a href="https://github.com/owid/energy-data">Our World in Data</a>. The latest year differs by country. A few small places have rough figures.</p>
@@ -276,8 +283,8 @@
         <h2>How it’s worked out</h2>
         <p><span class="measured">Recorded</span> sunlight comes from <a href="https://power.larc.nasa.gov">NASA POWER</a>, which works it out from satellite observations averaged over many years and a wide area. It is not a reading taken at your address. The whole record, for 2001 to 2025, comes with the site, so your searches stay in your browser. The close-up pictures are the exception: they load from NASA, which can see which area was asked for.</p>
         <p>The model follows the sun’s path through a typical day of each month, turns the light onto your panels, and takes off heat, reflection, inverter and other losses.</p>
-        <p>We checked it against a detailed hourly simulation at two US sites in eight directions each. Over a year it was within 3.4%. Single months were up to 29% out. {known.ready ? `Results from ${known.open} real roofs are under Real roofs.` : 'It has not yet been checked against enough real roofs. You can help under Real roofs.'}</p>
-        <p>We also compared it with <a href="https://pvwatts.nrel.gov">PVWatts</a>, the US government’s calculator, in 18 cities. In 16 it was within 7%. It read 11% high at Skyline High School and 9% high in London, both cloudy places. Part of that is NASA’s sunlight, which is averaged over a wide area. We haven’t found the rest at Skyline.</p>
+        <p>We checked it against a detailed hourly simulation at two US sites in eight directions each. Over a year it was within 3.4%. Single months were up to 29% out. {known.ready ? `Results from ${known.open} real roofs are in the Roofs tab.` : 'It hasn’t been checked against enough real roofs yet. You can help in the Roofs tab.'}</p>
+        <p>We also compared it with <a href="https://pvwatts.nrel.gov">PVWatts</a>, the US government’s calculator, in 25 cities on five continents. In 22 it was within 7%. It read 11% high at Skyline High School and in Nairobi, and 9% high in London. Most of the Nairobi and London gaps are in NASA’s sunlight, which is averaged over a wide area. At Skyline that explains only about half, and we haven’t found the rest.</p>
         <p>The clear-sky outline on the City tab is calculated from haze and elevation maps. Sunlight, estimates and city colours all use NASA’s record, which includes cloud.</p>
         <p>AI never does the arithmetic. In the version on claude.ai, Claude reads questions and calls the same tested calculator you see here.</p>
         <h2>Who made it</h2><p>Made by Samuel Adeniyi, a student at Skyline High School in Sammamish, Washington. The code was written with Claude, made by Anthropic. This is independent work. NASA, Google and Skyline have not reviewed or endorsed it.</p>

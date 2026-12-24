@@ -6,7 +6,7 @@ What could the sun do for your city? A globe of 11,592 cities. Search one and fl
 
 ![The front page: a globe of cities coloured by what panels could make in each](docs/site.png)
 
-**Status:** version 0.5. The first public release is planned for January 1, 2027. Nobody outside the project has used it yet.
+**Status:** version 0.6. The first public release is planned for January 1, 2027. Nobody outside the project has used it yet.
 
 ## What it does
 
@@ -50,11 +50,11 @@ AI never does the arithmetic. Language models make mistakes with numbers, and th
 
 | Compared with | Result |
 |---|---|
-| [PVWatts](https://pvwatts.nrel.gov), the US government's calculator, in 18 cities | Within 7% in 16. **11% high at Skyline High School**, near Seattle, and 9% high in London |
+| [PVWatts](https://pvwatts.nrel.gov), the US government's calculator, in 25 cities on five continents | Within 7% in 22. **11% high at Skyline High School**, near Seattle, and in Nairobi. 9% high in London |
 | A detailed hourly simulation at two US sites, eight directions each | Within 3.4% over a year. Single months up to 29% out |
 | Meters on real roofs | Not done. 20 readings are needed |
 
-At Skyline, about half of the gap comes from NASA's sunlight record. The cause of the rest is not known. The app says so near Seattle and shows the local utility's lower figure. Nowhere in Africa, Asia, Australia or South America has been compared yet. [METHOD.md](METHOD.md) has every city and how to repeat the check.
+At Skyline, about half of the gap comes from NASA's sunlight record. The cause of the rest is not known. The app says so near Seattle and shows the local utility's lower figure. PVWatts had no answer for São Paulo, so nowhere in South America has been compared. [METHOD.md](METHOD.md) has every city and how to repeat the check.
 
 Sunledger cannot see shade. NASA's sunlight is an average over about 100 km, and the clear-sky outline is calculated, not observed. Close-up pictures load from NASA's image service, which can see which area was asked for. Treat results as first estimates, not quotes or financial advice.
 

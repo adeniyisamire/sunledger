@@ -124,5 +124,54 @@
   "ours": 1522,
   "pvwatts": 1511,
   "gap": 0.7
+ },
+ {
+  "name": "Berlin",
+  "new": true,
+  "ours": 953,
+  "pvwatts": 957,
+  "gap": -0.4
+ },
+ {
+  "name": "Ile-Ife, Nigeria",
+  "new": true,
+  "ours": 1201,
+  "pvwatts": 1243,
+  "gap": -3.4
+ },
+ {
+  "name": "Nairobi",
+  "new": true,
+  "ours": 1401,
+  "pvwatts": 1264,
+  "gap": 10.8
+ },
+ {
+  "name": "Cape Town",
+  "new": true,
+  "ours": 1706,
+  "pvwatts": 1664,
+  "gap": 2.5
+ },
+ {
+  "name": "Delhi",
+  "new": true,
+  "ours": 1435,
+  "pvwatts": 1442,
+  "gap": -0.5
+ },
+ {
+  "name": "Tokyo",
+  "new": true,
+  "ours": 1259,
+  "pvwatts": 1307,
+  "gap": -3.7
+ },
+ {
+  "name": "Sydney",
+  "new": true,
+  "ours": 1446,
+  "pvwatts": 1520,
+  "gap": -4.9
  }
 ]

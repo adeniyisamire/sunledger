@@ -16,7 +16,7 @@ for (const [device, width, height] of [['laptop', 1440, 860], ['phone', 390, 844
       expect(r.passes.find((x) => x.id === 'color-contrast')?.nodes.length ?? 0).toBeGreaterThan(20);
       for (const v of r.violations) found.push(`${where}: ${v.id}, ${v.nodes.length}x, ${v.nodes[0].html.slice(0, 140)} ${v.nodes[0].any[0]?.message ?? ''}`);
     };
-    for (const tab of ['City', 'Array', 'Money', 'Roofs', 'Countries', 'About']) {
+    for (const tab of ['City', 'Panels', 'Savings', 'Roofs', 'Countries', 'About']) {
       await page.getByRole('button', { name: tab, exact: true }).click();
       await scan(tab);
     }

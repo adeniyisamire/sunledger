@@ -15,7 +15,7 @@
 
 <h2>Check a real roof</h2>
 <p>Do you know what some solar panels made last year? See how close Sunledger gets.</p>
-{#if example}<p class="note">First search for the panels’ city at the top. {place.name} is only an example.</p>{:else}<p class="soft">Using {place.name}: {array.kw} kW at {array.tilt}°, bearing {array.facing}°. Change these under Array.</p>{/if}
+{#if example}<p class="note">First search for the panels’ city at the top. {place.name} is only an example.</p>{:else}<p class="soft">Using {place.name}: {array.kw} kW at {array.tilt}°, bearing {array.facing}°. Change these in the Panels tab.</p>{/if}
 <div class="grid">
   <label>Made that year, kWh <input type="number" min="1" bind:value={kwh} /></label>
   <label>Year <input type="number" min="2000" max={last} bind:value={year} /></label>

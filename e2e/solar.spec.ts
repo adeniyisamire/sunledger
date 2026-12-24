@@ -42,7 +42,7 @@ test('every city has its own facts, and searching flies down to it', async ({ pa
   const off = await page.evaluate(() => { const g = (window as any).globe, p = g.pins[0], v = p.at.clone().project(g.camera), b = p.el.getBoundingClientRect(), s = g.box.getBoundingClientRect(); return Math.hypot(b.x - s.x - ((v.x + 1) / 2) * s.width, b.y - s.y - ((1 - v.y) / 2) * s.height); });
   expect(off).toBeLessThan(2);
   const lagos = await big(page);
-  await page.getByRole('button', { name: /km$/ }).first().click();
+  await page.getByRole('button', { name: /(km|miles)$/ }).first().click();
   await expect(page.locator('.body h1')).not.toHaveText('Lagos');
   await page.getByLabel('City, or latitude').fill('calama'); await page.keyboard.press('Enter');
   await expect(page.locator('.body h1')).toHaveText('Calama');
@@ -66,9 +66,9 @@ test('looks up a city and turns the array to face the equator', async ({ page })
   await page.getByLabel('City, or latitude').fill('johannes');
   await page.getByRole('button', { name: /Johannesburg/ }).click();
   await expect(page.locator('.body h1')).toHaveText('Johannesburg');
-  await tab(page, 'Array');
+  await tab(page, 'Panels');
   await expect(page.getByLabel('Compass bearing')).toHaveValue('0');
-  await page.getByRole('button', { name: 'Money', exact: true }).click();
+  await page.getByRole('button', { name: 'Savings', exact: true }).click();
   await expect(page.locator('.ledger')).toContainText('the average grid in South Africa');
 });
 
@@ -107,15 +107,34 @@ test('uses Claude where the page offers it, with Sunledger’s own tools', async
 test('says so when the record is missing, and checks a typed figure', async ({ page }) => {
   await page.route(/nasa\.png/, (r) => r.abort());
   await page.goto('/#globe');
-  await tab(page, 'Array');
+  await tab(page, 'Panels');
   await expect(page.getByRole('alert')).toContainText('still for Greensboro');
   await page.getByLabel('Sunlight, in kWh').fill('8.9');
   await page.getByRole('button', { name: 'Use this number' }).click();
   await expect(page.getByRole('alert')).toContainText('can’t be right there');
   await page.getByLabel('Sunlight, in kWh').fill('3.4');
   await page.getByRole('button', { name: 'Use this number' }).click();
-  await page.getByRole('button', { name: 'Money', exact: true }).click();
+  await page.getByRole('button', { name: 'Savings', exact: true }).click();
   await expect(page.locator('.ledger tr').first()).toContainText('Entered');
+});
+
+test('sizes panels in everyday terms, and switches units', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('.verdict')).toHaveText('Less sun for panels than most cities');
+  await expect(page.locator('.body')).toContainText('fridges use');
+  await expect(page.locator('.body')).toContainText('°F');
+  await page.getByRole('button', { name: 'Show °C and kilometers' }).click();
+  await expect(page.locator('.body')).toContainText('°C');
+  await page.getByRole('button', { name: 'Try panels on a roof here' }).click();
+  const before = await big(page);
+  await page.getByLabel('How many panels?').fill('24');
+  await expect.poll(() => big(page)).toBeGreaterThan(before * 1.98);
+  await page.getByLabel('Which way do they face?').selectOption({ label: 'North' });
+  await expect.poll(() => big(page)).toBeLessThan(before * 1.7);
+  await page.getByLabel('How steep is the roof?').selectOption({ label: 'Flat (0°)' });
+  await expect(page.locator('.body')).toContainText('24 panels facing north, lying flat');
+  await page.getByText('Exact settings').click();
+  await expect(page.getByLabel('Size, kW')).toHaveValue('9.6');
 });
 
 test('plays the timeline and changes layers', async ({ page }) => {
@@ -153,7 +172,7 @@ test('compares countries and downloads both files', async ({ page }) => {
   let d = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download all (CSV)' }).click();
   expect((await d).suggestedFilename()).toBe('solar-by-country.csv');
-  await page.getByRole('button', { name: 'Money', exact: true }).click();
+  await page.getByRole('button', { name: 'Savings', exact: true }).click();
   d = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download (CSV)' }).click();
   expect((await d).suggestedFilename()).toBe('sunledger-estimate.csv');
@@ -175,7 +194,7 @@ test('checks a real roof and shares it only by choice, with a rounded place', as
 test('shows real roofs on the globe once people share them', async ({ page }) => {
   await page.addInitScript(() => ((window as any).SUNLEDGER_ROOFS = Array.from({ length: 24 }, (_, i) => ({ id: i, lat: 40 + (i % 6) * 2, lon: -120 + i * 2, country: 'Test', kw: 5, tilt: 30, facing: 180, year: 2025, kwh: 5700 + i * 40, shaded: false, estimate: 6500 }))));
   await open(page);
-  await tab(page, 'Array');
+  await tab(page, 'Panels');
   await expect(page.locator('.body')).toContainText('On real unshaded roofs, half made');
   await page.getByRole('button', { name: 'Roofs', exact: true }).click();
   await expect(page.locator('.pin')).toHaveCount(25);
@@ -189,7 +208,8 @@ test('adapts to phones, tablets and laptops, and survives empty boxes', async ({
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: `${w}` }).toBeLessThanOrEqual(w);
     await expect(page.locator('.stage canvas')).toBeVisible();
   }
-  await tab(page, 'Array');
+  await tab(page, 'Panels');
+  await page.getByText('Exact settings').click();
   for (const l of ['Size, kW', 'Losses, %', 'Slope, degrees']) await page.getByLabel(l).fill('');
   await expect(page.locator('body')).not.toContainText('NaN');
   await page.goto('/');

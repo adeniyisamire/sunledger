@@ -16,5 +16,12 @@
   "Salt Lake City": {"made": 1523, "lightGap": 3},
   "Los Angeles": {"made": 1705, "lightGap": 4},
   "London": {"made": 925, "lightGap": 10},
-  "Madrid": {"made": 1511, "lightGap": 1}
+  "Madrid": {"made": 1511, "lightGap": 1},
+  "Berlin": {"made": 957, "lightGap": 0},
+  "Ile-Ife, Nigeria": {"made": 1243, "lightGap": -6},
+  "Nairobi": {"made": 1264, "lightGap": 11},
+  "Cape Town": {"made": 1664, "lightGap": 5},
+  "Delhi": {"made": 1442, "lightGap": -4},
+  "Tokyo": {"made": 1307, "lightGap": -3},
+  "Sydney": {"made": 1520, "lightGap": -4}
 }
