@@ -44,11 +44,11 @@ AI never does the arithmetic. Language models make mistakes with numbers, and th
 
 | Compared with | Result |
 |---|---|
-| [PVWatts](https://pvwatts.nrel.gov), the US government's calculator, in 10 cities | Within 7% in nine. **12% high at Skyline High School**, near Seattle |
+| [PVWatts](https://pvwatts.nrel.gov), the US government's calculator, in 18 cities | Within 7% in 16. **12% high at Skyline High School**, near Seattle, and 9% high in London |
 | A detailed hourly simulation at two US sites, eight directions each | Within 3.4% over a year. Single months up to 29% out |
 | Meters on real roofs | Not done. 20 readings are needed |
 
-At Skyline, about half of the gap comes from NASA's sunlight record. The cause of the rest is not known. The app warns you near Seattle and shows the local utility's lower figure. No city outside North America has been compared yet. [METHOD.md](METHOD.md) has every city and how to repeat the check.
+At Skyline, about half of the gap comes from NASA's sunlight record. The cause of the rest is not known. The app warns you near Seattle and shows the local utility's lower figure. Nowhere in Africa, Asia, Australia or South America has been compared yet. [METHOD.md](METHOD.md) has every city and how to repeat the check.
 
 Sunledger cannot see shade. The clear-sky layer is calculated, not observed. Treat results as first estimates, not quotes or financial advice.
 

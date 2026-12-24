@@ -139,7 +139,7 @@ test('adapts to phones, tablets and laptops, and survives empty boxes', async ({
   await open(page);
   for (const [w, h] of [[360, 740], [768, 1024], [1024, 700], [1280, 720], [1920, 1080]]) {
     await page.setViewportSize({ width: w, height: h });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${w}`).toBeLessThanOrEqual(w);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: `${w}` }).toBeLessThanOrEqual(w);
     await expect(page.locator('.stage canvas')).toBeVisible();
   }
   for (const l of ['Size, kW', 'Losses, %', 'Slope, degrees']) await page.getByLabel(l).fill('');

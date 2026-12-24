@@ -47,6 +47,8 @@ Both sides use the same heat, weak-light, inverter and loss formulas. So this te
 
 `validation/cities.ts` compares yearly output for each kW, at 30° facing the equator, with 14% losses. PVWatts uses its own weather record and its own model, so this is a more independent test. "Light alone" compares only the sunlight reaching the panel, which separates errors in the weather record from errors in the model.
 
+**First eight, used to find the problem.** Typical gap 4%, largest 12%.
+
 | City | Sunledger, kWh per kW | PVWatts | Gap | Light alone |
 |---|---|---|---|---|
 | Skyline HS, Sammamish | 1,140 | 1,022 | +12% | +6% |
@@ -57,8 +59,26 @@ Both sides use the same heat, weak-light, inverter and loss formulas. So this te
 | Minneapolis | 1,340 | 1,385 | -3% | -2% |
 | Miami | 1,447 | 1,552 | -7% | -4% |
 | New York | 1,284 | 1,323 | -3% | -1% |
+
+**Eight more in North America, looked at only after the model was changed.** Typical gap 4%, largest 6%.
+
+| City | Sunledger, kWh per kW | PVWatts | Gap | Light alone |
+|---|---|---|---|---|
 | Vancouver | 1,074 | 1,090 | -1% | -4% |
 | Spokane | 1,282 | 1,297 | -1% | -1% |
+| Boston | 1,277 | 1,343 | -5% | -8% |
+| Chicago | 1,261 | 1,342 | -6% | -4% |
+| Houston | 1,377 | 1,428 | -4% | -4% |
+| Atlanta | 1,406 | 1,421 | -1% | -3% |
+| Salt Lake City | 1,603 | 1,523 | +5% | +3% |
+| Los Angeles | 1,755 | 1,705 | +3% | +4% |
+
+**Rest of the world, also looked at afterwards.** Typical gap 9%, largest 9%.
+
+| City | Sunledger, kWh per kW | PVWatts | Gap | Light alone |
+|---|---|---|---|---|
+| London | 1,007 | 925 | +9% | +10% |
+| Madrid | 1,523 | 1,511 | +1% | +1% |
 
 The first eight cities showed that cloudy places read too high. The weak-light and inverter steps were added because of that, using typical values that were not adjusted afterwards to fit these results. They moved Skyline from 13% high to 12%. That is a small gain, and most of the gap remains.
 
