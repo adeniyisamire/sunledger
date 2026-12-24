@@ -17,6 +17,7 @@ test('starts at Skyline High School and draws a globe', async ({ page }) => {
   const { errors, sent } = await open(page);
   await expect(page.locator('.status')).toContainText('Skyline High School');
   expect(sent[0]).toContain('latitude=47.600');
+  await expect(page.locator('header')).toContainText('Made by Samuel Adeniyi // Skyline High School');
   await expect(page.locator('.stage canvas')).toBeVisible();
   // The picture must hold real colour, not a blank or black square.
   const shot = await page.locator('.stage').screenshot();

@@ -1,5 +1,7 @@
 # Sunledger
 
+**Made by Samuel Adeniyi // Skyline High School**
+
 A dark, full-screen globe of the world's solar power. Spin it, play 25 years of change, ask a question, and estimate what panels would make anywhere.
 
 ![The globe answering "Which places on Earth use solar the most?"](docs/globe.png)

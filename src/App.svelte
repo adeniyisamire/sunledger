@@ -193,7 +193,8 @@
 
 <div class={["app", askOpen && "ask"]}>
   <header>
-    <a class="name" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#5b8def" stroke-width="2.4" /><path d="M3 16a13 13 0 0 1 26 0z" fill="#ffe14d" /><path d="M3 16h26" stroke="#fff" stroke-width="2.4" /></svg>Sunledger</a>
+    <div class="title"><a class="name" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#5b8def" stroke-width="2.4" /><path d="M3 16a13 13 0 0 1 26 0z" fill="#ffe14d" /><path d="M3 16h26" stroke="#fff" stroke-width="2.4" /></svg>Sunledger</a>
+      <p class="by">Made by Samuel Adeniyi <span>// Skyline High School</span></p></div>
     <div class="search">
       <input type="search" autocomplete="off" aria-label="City, or latitude and longitude" placeholder="Search a city, or 47.61, -122.33" bind:value={query} onkeydown={(e) => { if (e.key === 'Enter' && found[0]) void go(found[0]); }} />
       {#if found.length}<ul>{#each found as p, i (i)}<li><button onclick={() => go(p)}>{p.name}, {countryName(p.iso)}</button></li>{/each}</ul>{:else if query.trim().length > 2}<p>No city of 100,000 or more matches. Try a bigger one nearby, or coordinates.</p>{/if}
@@ -270,7 +271,7 @@
         <p>We also compared it with <a href="https://pvwatts.nrel.gov">PVWatts</a>, the US government’s calculator, in 18 cities. In 16 it was within 7%. It read 12% high at Skyline High School and 9% high in London, both cloudy places. Part of that is NASA’s sunlight, which is averaged over a wide area. We haven’t found the rest at Skyline.</p>
         <p>The clear-sky layer is calculated, using haze and elevation maps. Real sunlight is lower because of cloud. Your estimate uses NASA’s record, which includes cloud.</p>
         <p>AI never does the arithmetic. In the version on claude.ai, Claude reads questions and calls the same tested calculator you see here.</p>
-        <h2>Who made it</h2><p>Directed by Samuel Adeniyi, a student at Skyline High School in Sammamish, Washington. The code was written with Claude, made by Anthropic. This is independent work. NASA, Google and Skyline have not reviewed or endorsed it.</p>
+        <h2>Who made it</h2><p>Made by Samuel Adeniyi, a student at Skyline High School in Sammamish, Washington. The code was written with Claude, made by Anthropic. This is independent work. NASA, Google and Skyline have not reviewed or endorsed it.</p>
         <p class="soft">Earth images: NASA Blue Marble and Black Marble. Borders: Natural Earth. Cities: GeoNames.</p>
       {/if}
     </div>
