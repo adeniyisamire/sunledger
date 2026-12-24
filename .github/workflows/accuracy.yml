@@ -1,0 +1,19 @@
+# Compares Sunledger with two government calculators and shows the result on the run's page.
+name: Accuracy
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [validation/**, src/lib/solar.ts, src/lib/climate.ts]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tsx validation/cities.ts
