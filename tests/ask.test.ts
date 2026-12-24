@@ -6,7 +6,7 @@ import { overhead, toPlace, toVector } from '../src/lib/globe';
 import { nearby } from '../src/lib/local';
 import { mix } from '../src/lib/scale';
 
-const setup = () => { const highlight = vi.fn(), visit = vi.fn(); return { highlight, visit, tools: makeTools({ weather: async () => EXAMPLE.weather, effects: { highlight, visit } }) }; };
+const setup = () => { const highlight = vi.fn(), visit = vi.fn(), cities = vi.fn(); return { highlight, visit, cities, tools: makeTools({ weather: async () => EXAMPLE.weather, effects: { highlight, visit, cities } }) }; };
 const ask = async (q: string) => { const s = setup(); return { ...s, a: await answerByRules(q, s.tools) }; };
 
 describe('reading questions', () => {
@@ -18,6 +18,11 @@ describe('reading questions', () => {
   });
   it('gives a real answer to every example shown', async () => {
     for (const q of EXAMPLES) { const { a } = await ask(q); expect(a.used.length, q).toBeGreaterThan(0); expect(a.text).not.toMatch(/NaN|undefined|null/); }
+  });
+  it('ranks cities, in the world or in one country', async () => {
+    const { a, cities } = await ask('What are the best cities for solar panels?');
+    expect(a.used).toEqual(['City sunlight']); expect(cities.mock.calls[0][0]).toHaveLength(8);
+    const n = await ask('Which cities in Nigeria are worst for solar?'); expect(n.a.text).toContain('Lowest for panels in Nigeria'); expect(n.cities.mock.calls[0][0].every((c: any) => c.iso === 'NG')).toBe(true);
   });
   it('compares countries by name or nickname', async () => {
     const { a } = await ask('Compare India, China and the US');

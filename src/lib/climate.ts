@@ -1,6 +1,6 @@
 import { dayOfSun, DAYS, type Climate } from './solar';
 
-export interface Place { name: string; iso: string; lat: number; lon: number }
+export interface Place { name: string; iso: string; lat: number; lon: number; region?: string; zone?: string }
 export interface Weather extends Climate { source: string; kind: 'measured' | 'yours' }
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];

@@ -26,6 +26,8 @@ input:not([type=range]), select, textarea { display: block; width: 100%; font: 5
 .pin:not(.main) span { transform: translate(-50%, -145%); } .pin.mute span { display: none; }
 .pin.main::before { content: ""; position: absolute; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: var(--red); border: 3px solid #fff; }
 .pin.main span { transform: translate(14px, -50%); background: #03050ad9; padding: 2px 9px; border-radius: 99px; }
+
+.town { position: absolute; left: 0; top: 0; font: 600 .82rem var(--head); white-space: nowrap; margin: -21px 0 0; text-shadow: 0 0 4px #000, 0 0 8px #000, 0 1px 2px #000; color: #e8eeff; } .town { translate: -50% 0; }
 .tip { position: absolute; transform: translate(14px, -130%); background: #03050aee; border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; font-size: .9rem; pointer-events: none; white-space: nowrap; }
 .noglobe { position: absolute; inset: 40% 24px auto; text-align: center; }
 .card { position: absolute; left: 50%; bottom: 132px; transform: translateX(-50%); width: min(340px, calc(100% - 24px)); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
@@ -59,7 +61,7 @@ summary { cursor: pointer; color: var(--pale); font-weight: 600; padding: 10px 0
 
 .time { position: absolute; z-index: 1; bottom: 16px; left: 432px; right: 16px; background: #0a1120f2; border: 1px solid var(--line); border-radius: 18px; padding: 12px 16px; display: grid; grid-template-columns: auto minmax(180px, 1fr); gap: 8px 20px; align-items: center; }
 .app:has(.main.shut) .time { left: 16px; } .ask .time { right: 392px; }
-.layers { display: flex; background: #060b17; border-radius: 99px; padding: 3px; } .layers button { background: none; border: 0; color: var(--soft); min-height: 36px; padding: 6px 14px; white-space: nowrap; } .layers button:hover { color: var(--white); } .layers button[aria-pressed=true] { background: var(--blue); color: #04102a; }
+.layers { display: flex; background: #060b17; border-radius: 99px; padding: 3px; } .layers button { background: none; border: 0; color: var(--soft); min-height: 36px; padding: 6px 12px; white-space: nowrap; } .layers button:hover { color: var(--white); } .layers button[aria-pressed=true] { background: var(--blue); color: #04102a; }
 .play { display: flex; align-items: center; gap: 12px; } .play .go { background: var(--yellow); border-color: var(--yellow); color: #1c1400; font-size: .9rem; } output { font: 650 1.3rem var(--head); min-width: 3.2em; font-variant-numeric: tabular-nums; }
 input[type=range] { flex: 1; accent-color: var(--yellow); height: 32px; }
 .legend { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 3px 16px; font-size: .86rem; align-items: center; } .legend span { display: inline-flex; gap: 6px; align-items: center; } .legend i { width: 16px; height: 11px; border-radius: 3px; } .legend .bar { width: 170px; }

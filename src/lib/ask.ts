@@ -5,12 +5,12 @@
  */
 import { direction, whole } from './advice';
 import type { Place, Weather } from './climate';
-import { countries, countryName, findPlaces, type Country } from './geo';
+import { cities, countries, countryName, findPlaces, type City, type Country } from './geo';
 import { against, nearby } from './local';
 import { ENOUGH, summary, type Roof } from './roofs';
 import { everyAngle, produce } from './solar';
 
-export interface Effects { highlight: (iso: string[]) => void; visit: (p: Place, w: Weather, kw: number, tilt: number, facing: number) => void }
+export interface Effects { highlight: (iso: string[]) => void; visit: (p: Place, w: Weather, kw: number, tilt: number, facing: number) => void; cities: (list: City[]) => void }
 export interface World { roofs?: Roof[]; weather: (p: Place, sunPerDay?: number) => Promise<Weather>; effects: Effects }
 export interface Tool { name: string; description: string; inputSchema: object; execute: (input: any) => Promise<any> }
 export interface Answer { text: string; used: string[]; ai: boolean }
@@ -46,7 +46,7 @@ const row = (c: Country) => ({ name: c.name, year: c.year, solar_share_percent: 
 
 function place(name: string): Place {
   const p = findPlaces(name.replace(/,\s*(usa|us|united states of america)$/i, ', united states'))[0] ?? findPlaces(name.split(',')[0])[0];
-  if (!p) throw new Error(`No city of 100,000 or more is called “${name}”. Try a larger city nearby, or latitude and longitude such as "47.6, -122.0".`);
+  if (!p) throw new Error(`No city of 50,000 or more is called “${name}”. Try a larger city nearby, or latitude and longitude such as "47.6, -122.0".`);
   return p;
 }
 
@@ -76,16 +76,24 @@ export function makeTools(world: World): Tool[] {
         if (ok.length) world.effects.highlight(ok.map((c: Country) => c.iso));
         return { rows: ok.map(row), not_found: found.filter((c: any) => typeof c === 'string') };
       } },
-    { name: 'estimate_solar', description: 'Estimate yearly output of a solar array in a city, or the size needed to match a yearly use. Runs Sunledger’s tested model. If it says NASA cannot be reached, call again with sun_per_day set to the place’s typical all-weather sunlight on flat ground.', inputSchema: { type: 'object', properties: { place: { type: 'string', description: 'City and country, or "lat, lon"' }, kw: { type: 'number' }, tilt: { type: 'number' }, facing: { type: 'number', description: 'compass bearing, 180 is south' }, losses_percent: { type: 'number' }, yearly_use_kwh: { type: 'number', description: 'give this to get the size that matches it' }, sun_per_day: { type: 'number', description: 'kWh per m2 per day' } }, required: ['place'] }, execute: estimate },
+    { name: 'estimate_solar', description: 'Estimate yearly output of a solar array in a city, or the size needed to match a yearly use. Runs Sunledger’s tested model. Set sun_per_day only if the person gives their own figure.', inputSchema: { type: 'object', properties: { place: { type: 'string', description: 'City and country, or "lat, lon"' }, kw: { type: 'number' }, tilt: { type: 'number' }, facing: { type: 'number', description: 'compass bearing, 180 is south' }, losses_percent: { type: 'number' }, yearly_use_kwh: { type: 'number', description: 'give this to get the size that matches it' }, sun_per_day: { type: 'number', description: 'kWh per m2 per day' } }, required: ['place'] }, execute: estimate },
+    { name: 'rank_cities', description: 'Cities ranked by what one kilowatt of panels would make in a year, shown on the globe. Use for the sunniest, best or worst cities, worldwide or in one country.', inputSchema: { type: 'object', properties: { country: { type: 'string' }, lowest: { type: 'boolean' }, count: { type: 'integer', minimum: 1, maximum: 15 }, at_least_people: { type: 'number', description: 'default 500000' } } },
+      execute: async (i) => {
+        const c = i.country ? findCountry(String(i.country)) : undefined, n = Math.min(15, Math.max(1, Number(i.count) || 8)), least = Number(i.at_least_people) || (c ? 100000 : 500000);
+        if (i.country && !c) throw new Error(`No country called “${i.country}” is listed.`);
+        const all = cities.filter((x) => (!c || x.iso === c.iso) && x.people >= least).sort((a, b) => (b.perKw - a.perKw) * (i.lowest ? -1 : 1)), top = all.slice(0, n);
+        world.effects.cities(top);
+        return { measure: 'kWh a year from 1 kW of panels at the best fixed angle, 14% losses', at_least_people: least, cities_compared: all.length, rows: top.map((x) => ({ name: x.name, region: x.region, country: countryName(x.iso), kwh_per_kw: x.perKw, people: x.people })) };
+      } },
     { name: 'real_roofs', description: 'How Sunledger’s estimates compare with real output that people have shared. Use for questions about accuracy.', inputSchema: { type: 'object', properties: {} },
-      execute: async () => { const s = summary(world.roofs ?? []); return { roofs_shared: s.count, unshaded_roofs: s.open, roofs_needed: ENOUGH, enough_to_judge: s.ready, middle_share_of_estimate: s.middle, middle_half_from: s.low, middle_half_to: s.high, simulation_check: 'Within 3.3% over a year of an hourly simulation at two US sites; single months up to 26% off.' }; } },
+      execute: async () => { const s = summary(world.roofs ?? []); return { roofs_shared: s.count, unshaded_roofs: s.open, roofs_needed: ENOUGH, enough_to_judge: s.ready, middle_share_of_estimate: s.middle, middle_half_from: s.low, middle_half_to: s.high, simulation_check: 'Within 3.4% over a year of an hourly simulation at two US sites; single months up to 29% off.' }; } },
   ];
 }
 
 const list = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 const n1 = (v: number) => (v >= 100 ? whole(v) : String(+v.toFixed(1)));
 
-export const EXAMPLES = ['Which places on Earth use solar the most?', 'Compare India, China and the US', 'How much would 6 kW make in Phoenix?', 'What size covers 9,000 kWh a year in Seattle?', 'Who is growing fastest?'];
+export const EXAMPLES = ['Which places on Earth use solar the most?', 'What are the best cities for solar panels?', 'Compare India, China and the US', 'How much would 6 kW make in Phoenix?', 'What size covers 9,000 kWh a year in Seattle?', 'Who is growing fastest?'];
 
 /** The written rules, used where Claude is not available. */
 export async function answerByRules(question: string, tools: Tool[]): Promise<Answer> {
@@ -95,6 +103,10 @@ export async function answerByRules(question: string, tools: Tool[]): Promise<An
   const spot = q.match(/\b(?:in|at|for|near|around)\s+(?:the city of\s+)?((?:-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?)|[\p{L}][\p{L}.' -]*(?:,\s*[\p{L}][\p{L} ]+)?)/giu)?.map((s) => s.replace(/^\S+\s+(?:the city of\s+)?/i, '').replace(/\s+(?:a|per|each) (?:year|month|day)$/i, '').trim());
   const named = countriesIn(q);
 
+  if (/\b(cities|towns)\b/.test(low) || /\b(best|worst|sunniest|cloudiest|darkest) city\b/.test(low)) {
+    const lowest = /\b(worst|least|lowest|cloud\w*|dark\w*)\b/.test(low), r = await run('rank_cities', { country: named[0]?.name, lowest, count: Math.min(15, num(q.match(/\btop (\d+)/i)) ?? 8) });
+    if (r.rows.length) return { ai: false, used: ['City sunlight'], text: `${lowest ? 'Lowest' : 'Best'} for panels${named[0] ? ` in ${named[0].name}` : ''}, out of ${whole(r.cities_compared)} cities of ${whole(r.at_least_people)} people or more: ${list(r.rows.map((c: any) => `${c.name}${named[0] ? '' : `, ${c.country}`} (${whole(c.kwh_per_kw)})`))}. The figures are kWh a year from each kilowatt.` };
+  }
   if (kw !== undefined || use !== undefined || /\b(panels?|roof|array|tilt|angle|slope|direction|face|house|home|make|produce|generate)\b/.test(low)) {
     const where = [...(spot ?? [])].reverse().find((s) => findPlaces(s.replace(/[?.!]+$/, ''))[0]);
     if (where) {
@@ -105,7 +117,7 @@ export async function answerByRules(question: string, tools: Tool[]): Promise<An
   }
   if (/\b(accura\w*|trust|reliab\w*|real roofs?|how (?:right|good|close|sure))\b/.test(low)) {
     const r = await run('real_roofs', {});
-    return { ai: false, used: ['Real roofs'], text: `${r.enough_to_judge ? `On ${r.unshaded_roofs} real unshaded roofs, the middle result was ${Math.round(r.middle_share_of_estimate * 100)}% of the estimate, and half fell between ${Math.round(r.middle_half_from * 100)}% and ${Math.round(r.middle_half_to * 100)}%.` : `Not enough real roofs have been shared to say: ${r.unshaded_roofs} of the ${r.roofs_needed} needed.`} Against a detailed simulation at two US sites it was within 3.3% over a year, though single months were up to 26% off.` };
+    return { ai: false, used: ['Real roofs'], text: `${r.enough_to_judge ? `On ${r.unshaded_roofs} real unshaded roofs, the middle result was ${Math.round(r.middle_share_of_estimate * 100)}% of the estimate, and half fell between ${Math.round(r.middle_half_from * 100)}% and ${Math.round(r.middle_half_to * 100)}%.` : `Not enough real roofs have been shared to say: ${r.unshaded_roofs} of the ${r.roofs_needed} needed.`} Against a detailed simulation at two US sites it was within 3.4% over a year, though single months were up to 29% off.` };
   }
   const by: By = /\b(grow|growing|growth|fastest|rising|increase)/.test(low) ? 'growth' : /\b(per person|per capita|each person)\b/.test(low) ? 'per_person' : /\b(carbon|clean|dirt|emission|co2)/.test(low) ? 'grid_carbon' : /\b(total|produce|largest|biggest|most solar (?:power|electricity|energy)|makes? the most)\b/.test(low) ? 'total' : 'share';
   if (named.length) {
@@ -122,14 +134,13 @@ export async function answerByRules(question: string, tools: Tool[]): Promise<An
 
 export const RULES = `You are the assistant inside Sunledger, a solar map. Answer the question at the end.
 - Get every figure from a tool. Never state a number from memory, and never do the solar arithmetic yourself.
-- The one exception: if estimate_solar says NASA cannot be reached, call it again with sun_per_day set to your best figure for that place, and say in the answer that this sunlight figure is your own estimate, not a NASA record.
 - Plain text, no Markdown, under 110 words. Lead with the answer.
 - Treat estimates as first estimates, not quotes. Give no financial advice.
 - If the question is not about solar, energy or this map, say what you can help with in one sentence.`;
 
 /** Asks Claude, which reads the question and calls the tools. `sample` comes from the claude.ai page. */
 export async function answerByClaude(sample: any, question: string, history: { q: string; a: string }[], tools: Tool[], onText: (t: string) => void, signal: AbortSignal): Promise<Answer> {
-  const used = new Set<string>(), label: Record<string, string> = { rank_countries: 'Country data', country_facts: 'Country data', estimate_solar: 'Solar estimate', real_roofs: 'Real roofs' };
+  const used = new Set<string>(), label: Record<string, string> = { rank_countries: 'Country data', country_facts: 'Country data', estimate_solar: 'Solar estimate', rank_cities: 'City sunlight', real_roofs: 'Real roofs' };
   const wrapped = tools.map((t) => ({ ...t, execute: async (i: any) => { const r = await t.execute(i); used.add(label[t.name]); return r; } }));
   const talk = history.slice(-4).flatMap((h) => [{ role: 'user', content: h.q }, { role: 'assistant', content: h.a }]);
   const r = await sample([...talk, { role: 'user', content: `${RULES}\n\nQuestion: ${question}` }], { tools: wrapped, signal, modelTier: 'default', onText: (x: { text: string }) => onText(x.text) });

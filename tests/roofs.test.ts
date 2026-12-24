@@ -52,7 +52,7 @@ describe('what the collection says', () => {
     expect(summary([...list.slice(0, 20), roof({ id: 50, estimate: 1000, kwh: 9000 })]).middle).toBe(1);
   });
   it('answers questions about accuracy honestly', async () => {
-    const tools = (roofs: Roof[]) => makeTools({ roofs, weather: async () => EXAMPLE.weather, effects: { highlight() {}, visit() {} } });
+    const tools = (roofs: Roof[]) => makeTools({ roofs, weather: async () => EXAMPLE.weather, effects: { highlight() {}, visit() {}, cities() {} } });
     expect((await answerByRules('How accurate is this?', tools([]))).text).toContain(`0 of the ${ENOUGH} needed`);
   });
   it('ships with no invented readings', () => { for (const r of JSON.parse(readFileSync('src/lib/roofs.json', 'utf8')) as Roof[]) expect(problems(r)).toEqual([]); });

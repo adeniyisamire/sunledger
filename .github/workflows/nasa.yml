@@ -1,0 +1,21 @@
+# Downloads NASA POWER's long-term monthly averages once, and saves them to a branch for review.
+name: NASA record
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q numpy pillow requests xarray "zarr>=3" s3fs scipy dask
+      - run: python scripts/nasa.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B nasa-data
+          git add -A && git commit -qm "Add NASA's record and a fuller city list" && git push -f origin nasa-data

@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import Ask from './Ask.svelte';
   import Bars from './Bars.svelte';
+  import City from './City.svelte';
   import Dome from './Dome.svelte';
   import Lines from './Lines.svelte';
   import Roofs from './Roofs.svelte';
@@ -11,9 +12,10 @@
   import { advise, direction, MONTH, whole } from './lib/advice';
   import { makeTools } from './lib/ask';
   import { against, nearby } from './lib/local';
-  import { cell as sunCell, clearSky, GRID, loadClearSky, yearly } from './lib/clearsky';
-  import { EXAMPLE, fetchWeather, fromAverage, type Place, type Weather } from './lib/climate';
-  import { at, byId, byIso, countries, countryAt, countryName, findPlaces, middle, shapes, shareIn, SKYLINE, type Country } from './lib/geo';
+  import { clearSky, loadClearSky, yearly } from './lib/clearsky';
+  import { H as ROWS, loadRecord, recordAt, sunCell, W as COLS } from './lib/world';
+  import { EXAMPLE, fromAverage, type Place, type Weather } from './lib/climate';
+  import { at, byId, byIso, cities, countries, countryAt, countryName, findPlaces, middle, shapes, shareIn, SKYLINE, type Country } from './lib/geo';
   import { Globe, type Pin } from './lib/globe';
   import { FADE, money, YEARS } from './lib/money';
   import { LABELS, mix, RAMP, step, SUN_TOP } from './lib/scale';
@@ -43,7 +45,7 @@
   const found = $derived(findPlaces(query));
 
   let turn = 0;
-  const seen = new Map<string, Weather>();
+  let recordReady: Promise<void> = Promise.resolve();
   /** NASA's record, or a figure someone gave, checked against what a cloudless sky allows. */
   async function weatherFor(p: Place, sunPerDay?: number): Promise<Weather> {
     if (sunPerDay !== undefined) {
@@ -51,16 +53,15 @@
       if (!(sunPerDay > 0.3 && sunPerDay <= most)) throw new Error(`${sunPerDay} kWh per m2 a day can’t be right there. With no clouds at all it would be about ${(most / 1.05).toFixed(1)}.`);
       return { ...fromAverage(p.lat, sunPerDay), source: 'a yearly average that was entered, not a NASA record' };
     }
-    const key = `${p.lat.toFixed(2)},${p.lon.toFixed(2)}`, had = seen.get(key);
-    if (had) return had;
-    const w = await fetchWeather(p).catch((e) => { throw new Error(e instanceof Error && e.message.startsWith('NASA') ? e.message : 'NASA’s service could not be reached.'); });
-    seen.set(key, w);
+    await recordReady.catch(() => {});
+    const w = recordAt(p.lat, p.lon, 'warmer' in p ? (p as unknown as { warmer: number }).warmer : 0);
+    if (!w) throw new Error('NASA’s sunlight record didn’t load.');
     return w;
   }
   async function go(p: Place, quiet = false) {
     const mine = ++turn;
-    query = ''; busy = true; failed = null; card = null;
-    if (!quiet) { tab = 'array'; globe?.fly(p.lat, p.lon); }
+    query = ''; busy = true; shown = []; failed = null; card = null;
+    if (!quiet) { tab = 'city'; panelOpen = true; lit = []; globe?.dive(p.lat, p.lon); }
     try { const w = await weatherFor(p); if (mine === turn) settle(p, w); }
     catch (e) { if (mine === turn) failed = { place: p, why: (e as Error).message }; }
     if (mine === turn) busy = false;
@@ -87,10 +88,11 @@
   }
 
   // ---- the globe ----
-  type Layer = 'share' | 'sun' | 'photo';
-  let layer = $state<Layer>('share'), year = $state(2025), month = $state(new Date().getMonth()), playing = $state(false), skyReady = $state(false);
-  let tab = $state<'array' | 'money' | 'roofs' | 'countries' | 'about'>('array'), askOpen = $state(innerWidth >= 1240), panelOpen = $state(true);
-  let prompt = $state(''), lit = $state<string[]>([]), card = $state<{ lat: number; lon: number; name: string; c?: Country } | null>(null), tip = $state<{ x: number; y: number; text: string } | null>(null);
+  type Layer = 'cities' | 'share' | 'sun' | 'photo';
+  let layer = $state<Layer>('cities'), year = $state(2025), month = $state(new Date().getMonth()), playing = $state(false), skyReady = $state(false), clearReady = $state(false);
+  const CITY_LOW = 700, CITY_HIGH = 2000;
+  let tab = $state<'city' | 'array' | 'money' | 'roofs' | 'countries' | 'about'>('city'), askOpen = $state(innerWidth >= 1240), panelOpen = $state(true);
+  let shown = $state.raw<{ name: string; lat: number; lon: number }[]>([]), prompt = $state(''), lit = $state<string[]>([]), card = $state<{ lat: number; lon: number; name: string; c?: Country } | null>(null), tip = $state<{ x: number; y: number; text: string } | null>(null);
   let stage: HTMLElement, labels: HTMLElement, globe: Globe | null = null, ready = $state(false), noGlobe = $state(false), wide = $state(innerWidth);
 
   const cache = new Map<number, Map<string, Path2D>>();
@@ -109,9 +111,9 @@
     x.globalAlpha = 1;
   };
   const paintSun = (m: number) => (x: CanvasRenderingContext2D, w: number, h: number) => {
-    const c = document.createElement('canvas'); c.width = GRID.W; c.height = GRID.H;
-    const y = c.getContext('2d')!, d = y.createImageData(GRID.W, GRID.H);
-    for (let r = 0; r < GRID.H; r++) for (let k = 0; k < GRID.W; k++) { const [a, b, e] = mix(sunCell(m, r, k) / SUN_TOP), i = (r * GRID.W + k) * 4; d.data[i] = a; d.data[i + 1] = b; d.data[i + 2] = e; d.data[i + 3] = 235; }
+    const c = document.createElement('canvas'); c.width = COLS; c.height = ROWS;
+    const y = c.getContext('2d')!, d = y.createImageData(COLS, ROWS);
+    for (let r = 0; r < ROWS; r++) for (let k = 0; k < COLS; k++) { const [a, b, e] = mix(sunCell(m, r, k) / SUN_TOP), i = (r * COLS + k) * 4; d.data[i] = a; d.data[i + 1] = b; d.data[i + 2] = e; d.data[i + 3] = 235; }
     y.putImageData(d, 0, 0); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, w, h);
   };
   const borders = (x: CanvasRenderingContext2D, w: number) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, w / 2); x.strokeStyle = '#fff'; x.lineWidth = w / 2400; for (const p of outlines(w).values()) x.stroke(p); };
@@ -121,29 +123,32 @@
     addEventListener('resize', resize);
     try {
       globe = new Globe(stage, labels, file, {
-        pick: (lat, lon) => { const c = countryAt(lat, lon); card = { lat, lon, name: c?.name ?? 'Open water', c: c?.c }; },
+        pick: (lat, lon, dot) => { if (dot >= 0) { void go(cities[dot]); return; } const c = countryAt(lat, lon); card = { lat, lon, name: c?.name ?? 'Open water', c: c?.c }; },
         hover: (h) => {
           if (!h) { tip = null; return; }
+          if (h.dot >= 0) { const o = cities[h.dot]; tip = { x: h.x, y: h.y, text: `${o.name}, ${countryName(o.iso)}: ${whole(o.perKw)} kWh a year from 1 kW` }; return; }
           const c = countryAt(h.lat, h.lon), v = c?.c && shareIn(c.c, year);
-          const text = layer === 'sun' ? `${sunAt(h.lat, h.lon, month).toFixed(1)} kWh/m² a day${c ? `, ${c.name}` : ''}` : c ? (layer === 'photo' ? c.name : v ? `${c.name}: ${v.value.toFixed(1)}% in ${v.year}` : `${c.name}: no figure for ${year}`) : '';
+          const text = layer === 'sun' ? `${sunAt(h.lat, h.lon, month).toFixed(1)} kWh/m² a day${c ? `, ${c.name}` : ''}` : c ? (layer === 'photo' || layer === 'cities' ? c.name : v ? `${c.name}: ${v.value.toFixed(1)}% in ${v.year}` : `${c.name}: no figure for ${year}`) : '';
           tip = text ? { x: h.x, y: h.y, text } : null;
         },
       });
-      globe.setLines(borders); ready = true;
+      globe.setLines(borders); globe.setDots(cities.map((c) => ({ lat: c.lat, lon: c.lon, name: c.name, people: c.people, color: mix((c.perKw - CITY_LOW) / (CITY_HIGH - CITY_LOW)) }))); ready = true;
       if (import.meta.env.DEV || (window as any).SUNLEDGER_TEST) (window as any).globe = globe;
     } catch { noGlobe = true; }
-    loadClearSky(file('clearsky.png')).then(() => (skyReady = true), () => {});
+    void loadClearSky(file('clearsky.png')).then(() => (clearReady = true), () => {});
+    recordReady = loadRecord(file('nasa.png')); recordReady.then(() => (skyReady = true), () => {});
     const clock = setInterval(() => globe?.setTime(new Date()), 60000);
-    // claude.ai pages can’t call NASA, so that version opens on the bundled example.
-    if (!inClaude) void go(SKYLINE, true);
+    void go(SKYLINE, true);
     return () => { removeEventListener('resize', resize); clearInterval(clock); globe?.stop(); };
   });
-  const sunAt = (lat: number, lon: number, m: number) => clearSky(lat, lon)?.[m] ?? 0;
-  $effect(() => { if (ready) globe!.setData(layer === 'share' ? paintShare(year, $state.snapshot(lit)) : layer === 'sun' && skyReady ? paintSun(month) : null); });
+  const sunAt = (lat: number, lon: number, m: number) => recordAt(lat, lon)?.sun[m] ?? 0;
+  $effect(() => { if (ready) globe!.setData(layer === 'share' ? paintShare(year, $state.snapshot(lit)) : layer === 'sun' && skyReady ? paintSun(month) : layer === 'cities' ? () => {} : null); });
+  $effect(() => { if (ready) globe!.showDots(layer === 'cities' ? 1 : layer === 'photo' ? 0 : 0.22); });
   $effect(() => {
     if (!ready) return;
     const pins: Pin[] = [{ lat: place.lat, lon: place.lon, text: place.name.split(',')[0], main: true }];
     for (const [i, iso] of lit.entries()) { const m = middle(iso); if (m) pins.push({ ...m, text: `${lit.length > 3 ? `${i + 1}. ` : ''}${countryName(iso)}` }); }
+    for (const [i, c] of shown.entries()) pins.push({ lat: c.lat, lon: c.lon, text: `${i + 1}. ${c.name}` });
     if (tab === 'roofs') for (const r of roofs) pins.push({ lat: r.lat, lon: r.lon, text: `${Math.round((100 * r.kwh) / r.estimate)}%` });
     globe!.setPins(pins);
   });
@@ -154,14 +159,15 @@
     return () => clearInterval(t);
   });
   const room = (): [number, number, number, number] => { const full = innerWidth > 900; return [full && panelOpen ? 424 : 0, full && askOpen && innerWidth >= 1240 ? 384 : 0, full ? 66 : 8, full ? 128 : 8]; };
-  function setLayer(l: Layer) { layer = l; playing = false; if (l !== 'share') lit = []; }
+  function setLayer(l: Layer) { layer = l; shown = []; playing = false; if (l !== 'share') lit = []; }
 
   const tools = makeTools({
     roofs,
     weather: weatherFor,
     effects: {
       highlight: (iso) => { layer = 'share'; playing = false; year = 2025; lit = iso; const m = middle(iso.find((x) => shapes.some((f) => byId.get(f.id ?? '')?.iso === x)) ?? iso[0]); if (m) globe?.fly(m.lat, m.lon, 1); },
-      visit: (p, w, k, t, f) => { lit = []; turn++; busy = false; settle(p, w); kw = k; tilt = Math.round(t); facing = f; tab = 'array'; globe?.fly(p.lat, p.lon); },
+      visit: (p, w, k, t, f) => { lit = []; turn++; busy = false; settle(p, w); kw = k; tilt = Math.round(t); facing = f; tab = 'array'; globe?.dive(p.lat, p.lon); },
+      cities: (list) => { lit = []; layer = 'cities'; shown = list; const c = list[0]; if (c) globe?.fly(c.lat, c.lon, 1); },
     },
   });
 
@@ -188,7 +194,7 @@
     { name: 'Pays for itself', value: cash.payback === null ? `Not within ${YEARS} years` : `In ${cash.payback.toFixed(1)} years`, raw: cash.payback === null ? `not within ${YEARS}` : cash.payback.toFixed(1), unit: 'years', kind: 'estimate', from: `level prices and ${FADE * 100}% less output each year` },
     ...(avoided !== null && country ? [{ name: 'Grid emissions matched', value: `${whole(avoided)} kg CO₂e a year`, raw: Math.round(avoided), unit: 'kg CO2e per year', kind: 'estimate' as const, from: `the average grid in ${country.name}, ${whole(country.carbon!)} g per kWh in ${country.carbonYear}` }] : []),
   ]);
-  const TABS = [['array', 'Array'], ['money', 'Money'], ['roofs', 'Real roofs'], ['countries', 'Countries'], ['about', 'About']] as const;
+  const TABS = [['city', 'City'], ['array', 'Array'], ['money', 'Money'], ['roofs', 'Roofs'], ['countries', 'Countries'], ['about', 'About']] as const;
 </script>
 
 <div class={["app", askOpen && "ask"]}>
@@ -196,8 +202,8 @@
     <div class="title"><a class="name" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#5b8def" stroke-width="2.4" /><path d="M3 16a13 13 0 0 1 26 0z" fill="#ffe14d" /><path d="M3 16h26" stroke="#fff" stroke-width="2.4" /></svg>Sunledger</a>
       <p class="by">Made by Samuel Adeniyi <span>// Skyline High School</span></p></div>
     <div class="search">
-      <input type="search" autocomplete="off" aria-label="City, or latitude and longitude" placeholder="Search a city, or 47.61, -122.33" bind:value={query} onkeydown={(e) => { if (e.key === 'Enter' && found[0]) void go(found[0]); }} />
-      {#if found.length}<ul>{#each found as p, i (i)}<li><button onclick={() => go(p)}>{p.name}, {countryName(p.iso)}</button></li>{/each}</ul>{:else if query.trim().length > 2}<p>No city of 100,000 or more matches. Try a bigger one nearby, or coordinates.</p>{/if}
+      <input type="search" autocomplete="off" aria-label="City, or latitude and longitude" placeholder="Search any city, or 47.61, -122.33" bind:value={query} onkeydown={(e) => { if (e.key === 'Enter' && found[0]) void go(found[0]); }} />
+      {#if found.length}<ul>{#each found as p, i (i)}<li><button onclick={() => go(p)}>{p.name}, {p.region && p.region !== p.name ? `${p.region}, ` : ''}{countryName(p.iso)}</button></li>{/each}</ul>{:else if query.trim().length > 2}<p>No city of 50,000 or more matches. Try a bigger one nearby, or coordinates.</p>{/if}
     </div>
     {#if !askOpen}<button class="askit" onclick={() => (askOpen = true)}>Ask a question</button>{/if}
   </header>
@@ -213,13 +219,14 @@
   </section>
 
   <section class="time" aria-label="Map layer and time">
-    <div class="layers" role="group" aria-label="Layer">{#each [['share', 'Solar share'], ['sun', 'Clear-sky sun'], ['photo', 'Satellite']] as [id, name] (id)}<button aria-pressed={layer === id} onclick={() => setLayer(id as Layer)}>{name}</button>{/each}</div>
+    <div class="layers" role="group" aria-label="Layer">{#each [['cities', 'Cities'], ['share', 'Solar share'], ['sun', 'Sunlight'], ['photo', 'Satellite']] as [id, name] (id)}<button aria-pressed={layer === id} onclick={() => setLayer(id as Layer)}>{name}</button>{/each}</div>
     {#if layer === 'photo'}<p class="caption">Day and night as they are right now. City lights are from an older NASA composite.</p>
+    {:else if layer === 'cities'}<p class="caption">{whole(cities.length)} cities. Pick one, or search.</p><div class="legend"><i class="bar" style:background="linear-gradient(90deg, {RAMP.join(',')})"></i><span>{CITY_LOW} to {whole(CITY_HIGH)} kWh a year from each kW of panels</span></div>
     {:else}
       <div class="play"><button class="icon go" aria-label={playing ? 'Pause' : 'Play'} onclick={() => { if (!playing && layer === 'share' && year === 2025) year = 2000; playing = !playing; lit = []; }}>{playing ? '❚❚' : '▶'}</button>
         <output aria-live="off">{layer === 'sun' ? MONTH[month].slice(0, 3) : year}</output>
         {#if layer === 'sun'}<input type="range" min="0" max="11" aria-label="Month" aria-valuetext={MONTH[month]} bind:value={month} oninput={() => (playing = false)} />{:else}<input type="range" min="2000" max="2025" aria-label="Year" bind:value={year} oninput={() => { playing = false; lit = []; }} />{/if}</div>
-      <div class="legend">{#if layer === 'sun'}<i class="bar" style:background="linear-gradient(90deg, {RAMP.join(',')})"></i><span>0 to {SUN_TOP} kWh/m² a day with no clouds</span>{:else}{#each LABELS as l, i (l)}<span><i style:background={RAMP[i]}></i>{l}</span>{/each}{/if}</div>
+      <div class="legend">{#if layer === 'sun'}<i class="bar" style:background="linear-gradient(90deg, {RAMP.join(',')})"></i><span>0 to {SUN_TOP} kWh/m² a day, cloud included</span>{:else}{#each LABELS as l, i (l)}<span><i style:background={RAMP[i]}></i>{l}</span>{/each}{/if}</div>
       {#if lit.length}<button class="ghost clear" onclick={() => (lit = [])}>Show every country</button>{/if}
     {/if}
   </section>
@@ -229,10 +236,11 @@
     {#if panelOpen}
     <div class="tabs" role="group" aria-label="Panel">{#each TABS as [id, name] (id)}<button aria-pressed={tab === id} onclick={() => (tab = id)}>{name}</button>{/each}</div>
     <div class="body">
-      {#if tab === 'array'}
-        <p role="status" class="status">{#if busy}Asking NASA for sunlight records…{:else}<b>{place.name}, {countryName(place.iso)}</b>{weather === EXAMPLE.weather ? ' (example)' : ''}{/if}</p>
-        {#if failed}<div class="failed" role="alert"><p>{failed.why} The figures below are still for {place.name}. {inClaude ? 'Pages on claude.ai can’t call NASA. Ask Claude for a typical figure, or enter one' : 'Try again later, or enter a yearly average'} for {failed.place.name.split(',')[0]}.</p>
-          {#if inClaude}<button onclick={() => { prompt = `How much would ${array.kw} kW make in ${failed!.place.name}, ${countryName(failed!.place.iso)}?`; askOpen = true; }}>Ask Claude</button>{/if}
+      {#if tab === 'city'}
+        {#key clearReady}<City {place} {weather} perKw={ideal} bundled={weather !== EXAMPLE.weather && weather.kind === 'measured'} online={!inClaude} go={(p) => void go(p)} size={() => (tab = 'array')} />{/key}
+      {:else if tab === 'array'}
+        <p role="status" class="status">{#if busy}Loading NASA’s sunlight record…{:else}<b>{place.name}, {countryName(place.iso)}</b>{weather === EXAMPLE.weather ? ' (example)' : ''}{/if}</p>
+        {#if failed}<div class="failed" role="alert"><p>{failed.why} The figures below are still for {place.name}. Reload the page, or enter a yearly average for {failed.place.name.split(',')[0]}.</p>
           <label>Sunlight, in kWh per square metre per day <input type="number" min="0.5" max="9" step="0.1" bind:value={own} /></label><button onclick={useOwn}>Use this number</button></div>{/if}
         <p class="big"><strong>{whole(out.annual)}</strong> kWh a year</p>
         <p class="soft">{array.kw} kW facing {direction(array.facing)} at {array.tilt}°. That’s {Math.round((100 * out.annual) / Math.max(1, angles.best.value * array.kw))}% of the best direction. Drag the red dot to turn it.</p>
@@ -265,14 +273,14 @@
         <p class="soft">From Ember (2026) and the Energy Institute (2026), processed by <a href="https://github.com/owid/energy-data">Our World in Data</a>. The latest year differs by country. A few small places have rough figures.</p>
       {:else}
         <h2>How it’s worked out</h2>
-        <p><span class="measured">Recorded</span> sunlight comes from <a href="https://power.larc.nasa.gov">NASA POWER</a>, which works it out from satellite observations averaged over many years and a wide area. It is not a reading taken at your address. Your place’s coordinates are sent to NASA. Nothing else is.</p>
+        <p><span class="measured">Recorded</span> sunlight comes from <a href="https://power.larc.nasa.gov">NASA POWER</a>, which works it out from satellite observations averaged over many years and a wide area. It is not a reading taken at your address. The whole record, for 2001 to 2025, comes with the site, so your searches stay in your browser. The close-up pictures are the exception: they load from NASA, which can see which area was asked for.</p>
         <p>The model follows the sun’s path through a typical day of each month, turns the light onto your panels, and takes off heat, reflection, inverter and other losses.</p>
         <p>We checked it against a detailed hourly simulation at two US sites in eight directions each. Over a year it was within 3.4%. Single months were up to 29% out. {known.ready ? `Results from ${known.open} real roofs are under Real roofs.` : 'It has not yet been checked against enough real roofs. You can help under Real roofs.'}</p>
         <p>We also compared it with <a href="https://pvwatts.nrel.gov">PVWatts</a>, the US government’s calculator, in 18 cities. In 16 it was within 7%. It read 12% high at Skyline High School and 9% high in London, both cloudy places. Part of that is NASA’s sunlight, which is averaged over a wide area. We haven’t found the rest at Skyline.</p>
-        <p>The clear-sky layer is calculated, using haze and elevation maps. Real sunlight is lower because of cloud. Your estimate uses NASA’s record, which includes cloud.</p>
+        <p>The clear-sky outline on the City tab is calculated from haze and elevation maps. Sunlight, estimates and city colours all use NASA’s record, which includes cloud.</p>
         <p>AI never does the arithmetic. In the version on claude.ai, Claude reads questions and calls the same tested calculator you see here.</p>
         <h2>Who made it</h2><p>Made by Samuel Adeniyi, a student at Skyline High School in Sammamish, Washington. The code was written with Claude, made by Anthropic. This is independent work. NASA, Google and Skyline have not reviewed or endorsed it.</p>
-        <p class="soft">Earth images: NASA Blue Marble and Black Marble. Borders: Natural Earth. Cities: GeoNames.</p>
+        <p class="soft">Earth images: NASA Blue Marble and Black Marble. Borders: Natural Earth. Cities: GeoNames. Close-ups: NASA GIBS.</p>
       {/if}
     </div>
     {/if}
