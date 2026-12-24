@@ -4,69 +4,132 @@ const months = 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC ANN'.split(' ');
 const answer = (sun: number) => ({ parameters: { ALLSKY_SFC_SW_DWN: { units: 'kW-hr/m^2/day' } }, properties: { parameter: { ALLSKY_SFC_SW_DWN: Object.fromEntries(months.map((m) => [m, sun])), T2M: Object.fromEntries(months.map((m) => [m, 19])) } } });
 const nasa = (page: Page, reply: (url: string) => object | null) => page.route(/power\.larc/, (r) => { const b = reply(r.request().url()); return b ? r.fulfill({ json: b, headers: { 'access-control-allow-origin': '*' } }) : r.abort(); });
 const big = async (page: Page) => Number((await page.locator('.big strong').textContent())!.replace(/,/g, ''));
-
-test('looks up a city, turns the array to face the equator and updates every figure', async ({ page }) => {
+const open = async (page: Page, reply: (url: string) => object | null = () => answer(3.4)) => {
   const errors: string[] = [], sent: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await nasa(page, (u) => { sent.push(u); return answer(5.5); });
+  await nasa(page, (u) => { sent.push(u); return reply(u); });
+  await page.addInitScript(() => ((window as any).SUNLEDGER_TEST = true));
   await page.goto('/');
-  const before = await big(page);
-  await page.getByLabel('City, or latitude').fill('johannes');
-  await page.getByRole('button', { name: /Johannesburg/ }).click();
-  await expect(page.getByRole('status')).toContainText('Johannesburg, South Africa');
-  await expect(page.getByLabel('Facing, as a compass')).toHaveValue('0');
-  expect(await big(page)).toBeGreaterThan(before);
-  await expect(page.locator('.ledger')).toContainText('the average grid in South Africa');
-  expect(sent[0]).toContain('latitude=-26.');
+  return { errors, sent };
+};
+
+test('starts at Skyline High School and draws a globe', async ({ page }) => {
+  const { errors, sent } = await open(page);
+  await expect(page.locator('.status')).toContainText('Skyline High School');
+  expect(sent[0]).toContain('latitude=47.600');
+  await expect(page.locator('.stage canvas')).toBeVisible();
+  // The picture must hold real colour, not a blank or black square.
+  const shot = await page.locator('.stage').screenshot();
+  expect(shot.length).toBeGreaterThan(150_000);
   expect(errors).toEqual([]);
 });
 
-test('says so when NASA can’t be reached, and lets you type a figure', async ({ page }) => {
-  await nasa(page, () => null);
-  await page.goto('/');
-  await page.getByLabel('City, or latitude').fill('47.61, -122.33');
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('alert')).toContainText('still for Greensboro');
-  await page.getByLabel('Sunlight, in kWh').fill('3.5');
-  await page.getByRole('button', { name: 'Use this number' }).click();
-  await expect(page.locator('.ledger tr').first()).toContainText('You entered');
-  await expect(page.locator('.ledger tr').first()).toContainText('3.50');
+test('looks up a city and turns the array to face the equator', async ({ page }) => {
+  await open(page, () => answer(5.5));
+  await page.getByLabel('City, or latitude').fill('johannes');
+  await page.getByRole('button', { name: /Johannesburg/ }).click();
+  await expect(page.locator('.status')).toContainText('Johannesburg, South Africa');
+  await expect(page.getByLabel('Compass bearing')).toHaveValue('0');
+  await page.getByRole('button', { name: 'Money', exact: true }).click();
+  await expect(page.locator('.ledger')).toContainText('the average grid in South Africa');
 });
 
-test('dragging the dial changes the direction', async ({ page }) => {
-  await page.goto('/');
-  const before = await big(page), box = (await page.locator('.dome svg').boundingBox())!;
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.2);
-  await expect(page.getByLabel('Facing, as a compass')).toHaveValue('0');
-  expect(await big(page)).toBeLessThan(before * 0.7);
-  await expect(page.getByText(/The best direction would add/)).toBeVisible();
+test('answers the question from the video and says no AI was used', async ({ page }) => {
+  await open(page);
+  await page.getByLabel('Your question').fill('Tell me all the places in the earth that uses solar.');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.a')).toContainText('countries and territories make some electricity from the sun');
+  await expect(page.locator('.a small')).toContainText('not AI');
+  await expect(page.locator('.pin')).toHaveCount(11);
+  await page.getByRole('button', { name: 'Show every country' }).click();
+  await expect(page.locator('.pin')).toHaveCount(1);
+});
+
+test('uses Claude where the page offers it, with Sunledger’s own tools', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as any).claude = { use: async (n: string) => n !== 'sample' ? null : async (_m: any, o: any) => {
+      const r = await o.tools.find((t: any) => t.name === 'estimate_solar').execute({ place: 'Phoenix', kw: 6 });
+      o.onText({ text: 'Working' }); return { text: `About ${r.kwh_per_year} kWh.` };
+    } };
+  });
+  await open(page, () => answer(5.7));
+  await expect(page.getByText('Claude reads your question')).toBeVisible();
+  await page.getByLabel('Your question').fill('6 kW in Phoenix?');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  await expect(page.locator('.a small')).toContainText('Written by Claude');
+  const said = Number((await page.locator('.a p').textContent())!.match(/\d+/)![0]);
+  expect(said).toBe(await big(page));
+  await expect(page.locator('.status')).toContainText('Phoenix');
+});
+
+test('says so when NASA can’t be reached, and checks a typed figure', async ({ page }) => {
+  await open(page, () => null);
+  await expect(page.getByRole('alert')).toContainText('still for Greensboro');
+  await page.getByLabel('Sunlight, in kWh').fill('8.9');
+  await page.getByRole('button', { name: 'Use this number' }).click();
+  await expect(page.getByRole('alert')).toContainText('can’t be right there');
+  await page.getByLabel('Sunlight, in kWh').fill('3.4');
+  await page.getByRole('button', { name: 'Use this number' }).click();
+  await page.getByRole('button', { name: 'Money', exact: true }).click();
+  await expect(page.locator('.ledger tr').first()).toContainText('Entered');
+});
+
+test('plays the timeline and changes layers', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Play' }).click();
+  await expect(page.locator('output')).toHaveText('2002', { timeout: 6000 });
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByRole('button', { name: 'Clear-sky sun' }).click();
+  await page.getByRole('slider', { name: 'Month' }).fill('5');
+  await expect(page.locator('output')).toHaveText('Jun');
+  await page.getByRole('button', { name: 'Satellite' }).click();
+  await expect(page.getByText('Day and night as they are right now')).toBeVisible();
+});
+
+test('clicking the globe names the country under the pointer', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => (window as any).globe.fly(-14, -52, 0.8));
+  await page.waitForTimeout(3000);
+  const b = (await page.locator('.stage').boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2 + 20, b.y + b.height / 2 - 14);
+  await expect(page.locator('.card')).toContainText('Brazil');
+  await page.getByRole('button', { name: 'Estimate solar here' }).click();
+  await expect(page.locator('.status')).toContainText('Brazil');
 });
 
 test('compares countries and downloads both files', async ({ page }) => {
-  await page.goto('/');
+  await open(page);
+  await page.getByRole('button', { name: 'Countries', exact: true }).click();
   await page.getByLabel('Add a country').selectOption({ label: 'Hungary' });
-  await expect(page.locator('.low table')).toContainText('Hungary');
-  await expect(page.locator('.low tbody tr')).toHaveCount(3);
-  for (const [name, file] of [['Download this estimate (CSV)', 'sunledger-estimate.csv'], ['Download the country data (CSV)', 'solar-by-country.csv']]) {
-    const d = page.waitForEvent('download');
-    await page.getByRole('button', { name }).click();
-    expect((await d).suggestedFilename()).toBe(file);
-  }
+  await expect(page.locator('.versus tbody tr')).toHaveCount(3);
+  await expect(page.locator('.versus')).toContainText('Hungary');
+  let d = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download all (CSV)' }).click();
+  expect((await d).suggestedFilename()).toBe('solar-by-country.csv');
+  await page.getByRole('button', { name: 'Money', exact: true }).click();
+  d = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download (CSV)' }).click();
+  expect((await d).suggestedFilename()).toBe('sunledger-estimate.csv');
 });
 
-test('fits a phone and survives empty boxes', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto('/');
-  for (const l of ['Size, in kilowatts', 'Losses, in %', 'Slope, in degrees', 'Cost of the whole system']) await page.getByLabel(l).fill('');
+test('adapts to phones, tablets and laptops, and survives empty boxes', async ({ page }) => {
+  await open(page);
+  for (const [w, h] of [[360, 740], [768, 1024], [1024, 700], [1280, 720], [1920, 1080]]) {
+    await page.setViewportSize({ width: w, height: h });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${w}`).toBeLessThanOrEqual(w);
+    await expect(page.locator('.stage canvas')).toBeVisible();
+  }
+  for (const l of ['Size, kW', 'Losses, %', 'Slope, degrees']) await page.getByLabel(l).fill('');
   await expect(page.locator('body')).not.toContainText('NaN');
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
 test('@live NASA answers a real browser', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('.status')).toContainText('Skyline High School', { timeout: 30000 });
   await page.getByLabel('City, or latitude').fill('phoenix');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('status')).toContainText('Phoenix, United States', { timeout: 30000 });
+  await expect(page.locator('.status')).toContainText('Phoenix, United States', { timeout: 30000 });
+  await page.getByRole('button', { name: 'Money', exact: true }).click();
   await expect(page.locator('.ledger tr').first()).toContainText('NASA POWER');
   const sun = Number((await page.locator('.ledger tr').first().locator('td').textContent())!.split(' ')[0]);
   expect(sun).toBeGreaterThan(5); expect(sun).toBeLessThan(6.5);

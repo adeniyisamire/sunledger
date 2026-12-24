@@ -7,6 +7,8 @@
 | Monthly sunlight on flat ground and air temperature | [NASA POWER](https://power.larc.nasa.gov) climatology, fetched by the reader's browser for one point | Satellite observations processed by NASA's models |
 | Solar share, solar per person, grid carbon by country | [Our World in Data energy dataset](https://github.com/owid/energy-data), from Ember and the Energy Institute, fetched 23 December 2026 | National statistics and estimates |
 | Cities of 100,000 people or more | GeoNames (CC BY 4.0), through the `all-the-cities` package | |
+| Haze and elevation for the clear-sky layer | Maps bundled with pvlib (Linke turbidity from SoDa) | |
+| Earth images | NASA Blue Marble and night lights, from the `three-globe` package | |
 | Country outlines | Natural Earth, through `world-atlas` | |
 
 "Recorded" in the app means the figure comes from one of these. It does not mean someone measured it at the reader's address.
@@ -24,6 +26,10 @@ For each month's representative day (Klein, 1977):
 7. Inverter at 96%, then the reader's own loss figure.
 
 Money uses level prices and 0.5% less output each year for 25 years, with no interest, tax, repairs or incentives.
+
+## Clear-sky layer
+
+`scripts/clearsky.py` works out cloud-free sunlight for each month on a 2-degree grid with the Ineichen and Perez model. That model runs too bright on high ground, so each day is capped at 0.80 of the sunlight above the atmosphere, plus 0.00002 per metre. The layer shows how the seasons move and gives an upper limit: a typed sunlight figure above it is refused. It is not used for estimates.
 
 ## Checks against pvlib
 

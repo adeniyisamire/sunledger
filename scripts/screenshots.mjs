@@ -1,11 +1,16 @@
 // Regenerates the README images. Needs: npm run build && npm run preview -- --port 4175
 import { chromium } from '@playwright/test';
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-for (const [name, width, height, at] of [['estimate', 1280, 760, 0], ['world', 1280, 900, '#world'], ['countries', 1280, 620, '.low'], ['ledger', 1280, 900, '.ledger'], ['phone', 390, 1300, 0]]) {
+const b = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'], ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+const shots = [
+  ['globe', 1440, 860, async (p) => { await p.getByLabel('Your question').fill('Which places on Earth use solar the most?'); await p.keyboard.press('Enter'); await p.evaluate(() => globe.fly(24, 22, 1)); }],
+  ['sunlight', 1440, 860, async (p) => { await p.getByRole('button', { name: 'Clear-sky sun' }).click(); await p.getByRole('slider', { name: 'Month' }).fill('5'); await p.evaluate(() => globe.fly(28, -100, 0.95)); }],
+  ['satellite', 1440, 860, async (p) => { await p.getByRole('button', { name: 'Satellite' }).click(); await p.evaluate(() => { globe.setTime(new Date('2026-12-23T16:00:00Z')); globe.fly(24, -35, 1); }); await p.getByRole('button', { name: 'Countries', exact: true }).click(); }],
+  ['phone', 390, 1500, async () => {}],
+];
+for (const [name, width, height, act] of shots) {
   const p = await b.newPage({ viewport: { width, height } });
-  await p.goto('http://localhost:4175');
-  await p.evaluate(() => document.fonts.ready);
-  if (at) await p.locator(at).evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 130));
+  await p.addInitScript(() => (window.SUNLEDGER_TEST = true));
+  await p.goto('http://localhost:4175'); await p.waitForTimeout(1500); await act(p); await p.waitForTimeout(4500);
   await p.screenshot({ path: `docs/${name}.png` });
 }
 await b.close();

@@ -1,29 +1,35 @@
 # Sunledger
 
-Estimate what solar panels would make, save and avoid anywhere on Earth. Every figure says where it comes from: a public record, an estimate, or you.
+A dark, full-screen globe of the world's solar power. Spin it, play 25 years of change, ask a question, and estimate what panels would make anywhere.
 
-![A five-kilowatt array on the direction dial, with its yearly output](docs/estimate.png)
+![The globe answering "Which places on Earth use solar the most?"](docs/globe.png)
 
-**Status:** version 0.1, not released. Nobody outside the project has used it yet.
-
-## Who it is for
-
-Students, schools, households and community groups who want a first answer they can check before talking to an installer.
+**Status:** version 0.2, not released. Nobody outside the project has used it yet.
 
 ## What it does
 
-- **Any place:** search 4,442 cities, type coordinates, or click the map. Sunlight comes live from NASA POWER.
-- **Every direction at once:** a dial shows how well each slope and compass direction would do. Drag the dot to turn the array.
-- **Suggestions:** found by re-running the estimate with one thing changed, such as a steeper slope for winter.
-- **A ledger:** output, use, value, payback and emissions, each with its source.
-- **Countries:** a map, a comparison since 2000 and a table for 213 countries and territories.
-- **Take it with you:** CSV downloads and a printable report.
+- **A real globe:** NASA satellite imagery with day and night where they are right now.
+- **Three layers:** solar's share of electricity from 2000 to 2025, clear-sky sunlight month by month, and plain satellite. The first two play like a film.
+- **Ask:** "Which places on Earth use solar?", "Compare India and China", "What size covers 9,000 kWh in Seattle?" The answer lights up the globe.
+- **Estimate anywhere:** search 4,442 cities, type coordinates, or click the globe. It starts at Skyline High School in Sammamish, Washington.
+- **Every direction at once:** a dial shows how well each slope and compass bearing would do.
+- **Money and emissions:** each line says whether it was recorded, estimated or entered by you.
+- **Adapts** to phones, tablets and large screens. It works without the globe if a browser can't draw it.
 
-The suggestions are calculations, not AI. The method can be read in [METHOD.md](METHOD.md) and in about 100 lines of [`src/lib/solar.ts`](src/lib/solar.ts).
+| Clear-sky sunlight in June | Satellite, with live day and night |
+|---|---|
+| ![](docs/sunlight.png) | ![](docs/satellite.png) |
+
+## Where the AI is, and isn't
+
+AI never does the arithmetic. Language models make mistakes with numbers, and this model has been tested.
+
+- **On this website** the Ask panel uses written rules, and says so.
+- **On claude.ai** the same code notices that Claude is available. Claude reads the question, calls Sunledger's own functions ([`src/lib/ask.ts`](src/lib/ask.ts)) and writes the answer. Nobody's API key is stored.
 
 ## How accurate it is
 
-Over a year it came within 3.3% of a detailed hourly simulation at two sites, in eight directions each. Single months can be much further out. It has not been compared with meters on real roofs. It cannot see shade. Treat it as a first estimate, not a quote or financial advice.
+Over a year it came within 3.3% of a detailed hourly simulation at two sites, in eight directions each. Single months can be much further out. It has not been compared with meters on real roofs. It cannot see shade. The clear-sky layer is calculated, not observed. Treat estimates as first estimates, not quotes or financial advice.
 
 ## Run it
 
@@ -41,7 +47,7 @@ npm run dev
 | `npm run e2e:live` | Asks the real NASA service |
 | `npm run build` | Type-check and build a static site in `dist/` |
 
-To refresh the data, see `scripts/countries.py`, `scripts/cities.cjs` and `validation/reference.py`.
+To refresh the data, see `scripts/` and `validation/reference.py`.
 
 ## Privacy
 
@@ -49,4 +55,4 @@ Searching sends the place's coordinates to NASA. Nothing else leaves the browser
 
 ## Credits
 
-Directed by Samuel Adeniyi. The code was written with Claude, an AI assistant made by Anthropic. MIT licence for the code; the data keeps its own terms, listed in METHOD.md.
+Directed by Samuel Adeniyi, a student at Skyline High School in Sammamish, Washington. The code was written with Claude, an AI assistant made by Anthropic. MIT licence for the code; the data keeps its own terms, listed in METHOD.md. NASA, Google and Skyline have not reviewed or endorsed this project.

@@ -1,7 +1,8 @@
-import { geoContains } from 'd3-geo';
+import { geoArea, geoCentroid, geoContains } from 'd3-geo';
 import { feature } from 'topojson-client';
 import world from 'world-atlas/countries-110m.json';
 import cities from './cities.json';
+import middles from './middles.json';
 import rows from './countries.json';
 import type { Place } from './climate';
 
@@ -16,13 +17,15 @@ export const countryName = (iso: string): string => { try { return byIso.get(iso
 const flat = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const list = (cities as [string, string, number, number][]).map(([name, iso, lat, lon]) => ({ name, iso, lat, lon, key: `${flat(name)}, ${flat(countryName(iso))}` }));
 
+export const SKYLINE: Place = { name: 'Skyline High School, Sammamish', iso: 'US', lat: 47.6, lon: -122.03 };
+
 /** Best matches first: names that start with the text, larger places before smaller. Also reads "47.6, -122.3". */
 export function findPlaces(text: string): Place[] {
   const q = flat(text.trim());
   const point = q.match(/^(-?\d{1,2}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)$/);
   if (point && Math.abs(+point[1]) <= 90 && Math.abs(+point[2]) <= 180) return [at(+point[1], +point[2])];
   if (q.length < 2) return [];
-  const starts = [], inside = [];
+  const starts: Place[] = 'skyline high school'.startsWith(q) || 'sammamish'.startsWith(q) ? [SKYLINE] : [], inside: Place[] = [];
   for (const c of list) { if (c.key.startsWith(q)) starts.push(c); else if (c.key.includes(q)) inside.push(c); }
   return [...starts, ...inside].slice(0, 8);
 }
@@ -38,3 +41,23 @@ export function at(lat: number, lon: number): Place {
   const near = Math.sqrt(gap) < 0.15;
   return { name: near ? best.name : `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`, iso: inside?.iso ?? best.iso, lat, lon };
 }
+
+/** The country under a point, or null at sea. */
+export const countryAt = (lat: number, lon: number): { name: string; c?: Country } | null => {
+  const f = shapes.find((x) => geoContains(x, [lon, lat]));
+  return f ? { name: byId.get(f.id ?? '')?.name ?? f.properties.name, c: byId.get(f.id ?? '') } : null;
+};
+/** The middle of a country's largest piece of land, for labels. */
+export function middle(iso: string): { lat: number; lon: number } | null {
+  const f = shapes.find((x) => byId.get(x.id ?? '')?.iso === iso);
+  if (!f) { const m = (middles as unknown as Record<string, [number, number]>)[iso]; if (m) return { lat: m[0], lon: m[1] }; const c = list.find((x) => x.iso === iso); return c ? { lat: c.lat, lon: c.lon } : null; }
+  const parts = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates.map((c: any) => ({ type: 'Polygon', coordinates: c })) : [f.geometry];
+  const [lon, lat] = geoCentroid(parts.reduce((a: any, b: any) => (geoArea(b) > geoArea(a) ? b : a)));
+  return { lat, lon };
+}
+/** Solar share in a year. After a country's last record, its last record is used. */
+export const shareIn = (c: Country, year: number): { value: number; year: number } | null => {
+  if (year > c.year) return { value: c.share, year: c.year };
+  const v = c.history[year - 2000];
+  return v == null ? null : { value: v, year };
+};
