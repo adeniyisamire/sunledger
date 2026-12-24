@@ -4,9 +4,10 @@
 
 | What | Source | Kind |
 |---|---|---|
-| Monthly sunlight on flat ground and air temperature | [NASA POWER](https://power.larc.nasa.gov) climatology, fetched by the reader's browser for one point | Satellite observations processed by NASA's models |
+| Monthly sunlight on flat ground and air temperature | [NASA POWER](https://power.larc.nasa.gov) version 10 climatology, 2001 to 2025, bundled as `public/nasa.png` by `scripts/nasa.py` | Satellite observations processed by NASA's models |
 | Solar share, solar per person, grid carbon by country | [Our World in Data energy dataset](https://github.com/owid/energy-data), from Ember and the Energy Institute, fetched 23 December 2026 | National statistics and estimates |
-| Cities of 100,000 people or more | GeoNames (CC BY 4.0), through the `all-the-cities` package | |
+| Cities of 50,000 people or more, with region, time zone and height | GeoNames (CC BY 4.0) | |
+| Close-up pictures | [NASA GIBS](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api): Blue Marble and Black Marble 2016 | Satellite pictures |
 | Haze and elevation for the clear-sky layer | Maps bundled with pvlib (Linke turbidity from SoDa) | |
 | Earth images | NASA Blue Marble and night lights, from the `three-globe` package | |
 | Country outlines | Natural Earth, through `world-atlas` | |
@@ -27,6 +28,14 @@ For each month's representative day (Klein, 1977):
 8. The reader's own loss figure, then an inverter that is 96% efficient at its rating and worse at part load (PVWatts version 5), sized at one watt for each 1.2 watts of panel.
 
 Money uses level prices and 0.5% less output each year for 25 years, with no interest, tax, repairs or incentives.
+
+## The bundled record
+
+`public/nasa.png` holds twelve months on a one-degree grid. Red is sunlight in steps of 0.04 kWh/m² a day, green is air temperature in half degrees, and blue is cloud cover in half percents. When it was built on 23 December 2026, NASA's own service was asked for eight places from Quito to London. Sunlight and cloud matched to the last digit shown. Rounding to these steps moves a yearly estimate by about 0.3% or less in the 18 cities checked.
+
+NASA's temperatures are finer, at about half a degree. Averaged to one degree they were up to 4.6°C off, at Quito. So each city carries its own correction. A point clicked away from a listed city has none, which can move an estimate by about 2% in mountains.
+
+Each city's yearly figure is for one kilowatt at its best fixed angle, with 14% losses, from the same model (`scripts/citysun.ts`). A test checks that they agree.
 
 ## Clear-sky layer
 
@@ -95,6 +104,8 @@ Limits: people choose to take part, which may favour well-kept systems. One year
 ## Known gaps
 
 **Seattle reads high.** At Skyline High School, 30° facing south, Sunledger gives 1,140 kWh a year for each kW. PVWatts gives 1,022, and [Seattle City Light](https://seattle.gov/city-light/business-solutions/renewable-energy-services/solar-programs-for-businesses) says an unshaded system typically makes about 1,000. NASA's record puts about 6% more light on the panel than the one PVWatts uses. The rest of the gap has not been explained. The app prints a warning beside any estimate near Seattle.
+
+**Another corrected mistake.** Until version 0.5, the red pin was drawn 16 pixels to the right of its place, because of a clash of style names. The figures were not affected.
 
 **A corrected mistake.** Until version 0.4, shared readings were rounded to the nearest half degree. NASA averages sunlight over one-degree squares, so rounding could pick up the square next door. Near Skyline that gave about 1,270 kWh for each kW instead of about 1,160, and an earlier note here blamed all of it on NASA. Readings now use the middle of the square the place is really in. This was checked in six cities, and NASA returned the same sunlight for both points each time.
 

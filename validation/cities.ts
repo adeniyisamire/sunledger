@@ -3,15 +3,10 @@
  *  PVWatts limits its free key, so its answers are kept in pvwatts.json and only missing cities are asked for.
  *  A run asks for at most eight, stops at the first refusal, and prints what it learned for adding to that file. */
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { GROUPS } from './places';
 import { fetchWeather } from '../src/lib/climate';
 import { produce } from '../src/lib/solar';
 
-/** The first group prompted a change to the model on 23 December 2026. The second and third were not looked at until afterwards. */
-export const GROUPS: [string, [string, number, number][]][] = [
-  ['Used to find the problem', [['Skyline HS, Sammamish', 47.6, -122.03], ['Portland, Oregon', 45.52, -122.68], ['San Francisco', 37.77, -122.42], ['Phoenix', 33.45, -112.07], ['Denver', 39.74, -104.99], ['Minneapolis', 44.98, -93.27], ['Miami', 25.76, -80.19], ['New York', 40.71, -74.01]]],
-  ['New: North America', [['Vancouver', 49.25, -123.12], ['Spokane', 47.66, -117.43], ['Boston', 42.36, -71.06], ['Chicago', 41.88, -87.63], ['Houston', 29.76, -95.37], ['Atlanta', 33.75, -84.39], ['Salt Lake City', 40.76, -111.89], ['Los Angeles', 34.05, -118.24]]],
-  ['New: rest of the world', [['London', 51.51, -0.13], ['Madrid', 40.42, -3.7], ['Berlin', 52.52, 13.4], ['Ile-Ife, Nigeria', 7.48, 4.56], ['Nairobi', -1.29, 36.82], ['Cape Town', -33.92, 18.42], ['Delhi', 28.61, 77.21], ['Tokyo', 35.68, 139.69], ['Sydney', -33.87, 151.21], ['Sao Paulo', -23.55, -46.63]]],
-];
 const json = async (url: string) => { for (let i = 0; ; i++) { try { const r = await fetch(url, { signal: AbortSignal.timeout(40000) }); if (r.ok) return await r.json(); if (r.status === 429) { i = 9; throw new Error('limit reached'); } if (i > 1) throw new Error(`${r.status} ${(await r.text()).slice(0, 120)}`); } catch (e) { if (i > 1) throw e; } await new Promise((k) => setTimeout(k, 4000)); } };
 const TILT = 30;
 const known: Record<string, { made: number; lightGap: number }> = JSON.parse(readFileSync(new URL('pvwatts.json', import.meta.url), 'utf8'));

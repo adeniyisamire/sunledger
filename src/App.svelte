@@ -21,6 +21,7 @@
   import { LABELS, mix, RAMP, step, SUN_TOP } from './lib/scale';
   import { everyAngle, produce } from './lib/solar';
 
+  let { start = null }: { start?: Place | null } = $props();
   const files = (window as any).SUNLEDGER_FILES as Record<string, string> | undefined;
   const file = (n: string) => files?.[n] ?? import.meta.env.BASE_URL + n;
   const inClaude = !!(window as any).claude?.use;
@@ -138,7 +139,7 @@
     void loadClearSky(file('clearsky.png')).then(() => (clearReady = true), () => {});
     recordReady = loadRecord(file('nasa.png')); recordReady.then(() => (skyReady = true), () => {});
     const clock = setInterval(() => globe?.setTime(new Date()), 60000);
-    void go(SKYLINE, true);
+    if (start) void go(start); else void go(SKYLINE, true);
     return () => { removeEventListener('resize', resize); clearInterval(clock); globe?.stop(); };
   });
   const sunAt = (lat: number, lon: number, m: number) => recordAt(lat, lon)?.sun[m] ?? 0;
@@ -199,7 +200,7 @@
 
 <div class={["app", askOpen && "ask"]}>
   <header>
-    <div class="title"><a class="name" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#5b8def" stroke-width="2.4" /><path d="M3 16a13 13 0 0 1 26 0z" fill="#ffe14d" /><path d="M3 16h26" stroke="#fff" stroke-width="2.4" /></svg>Sunledger</a>
+    <div class="title"><a class="name" href="#top" aria-label="Sunledger, home"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#5b8def" stroke-width="2.4" /><path d="M3 16a13 13 0 0 1 26 0z" fill="#ffe14d" /><path d="M3 16h26" stroke="#fff" stroke-width="2.4" /></svg>Sunledger</a>
       <p class="by">Made by Samuel Adeniyi <span>// Skyline High School</span></p></div>
     <div class="search">
       <input type="search" autocomplete="off" aria-label="City, or latitude and longitude" placeholder="Search any city, or 47.61, -122.33" bind:value={query} onkeydown={(e) => { if (e.key === 'Enter' && found[0]) void go(found[0]); }} />
@@ -276,7 +277,7 @@
         <p><span class="measured">Recorded</span> sunlight comes from <a href="https://power.larc.nasa.gov">NASA POWER</a>, which works it out from satellite observations averaged over many years and a wide area. It is not a reading taken at your address. The whole record, for 2001 to 2025, comes with the site, so your searches stay in your browser. The close-up pictures are the exception: they load from NASA, which can see which area was asked for.</p>
         <p>The model follows the sun’s path through a typical day of each month, turns the light onto your panels, and takes off heat, reflection, inverter and other losses.</p>
         <p>We checked it against a detailed hourly simulation at two US sites in eight directions each. Over a year it was within 3.4%. Single months were up to 29% out. {known.ready ? `Results from ${known.open} real roofs are under Real roofs.` : 'It has not yet been checked against enough real roofs. You can help under Real roofs.'}</p>
-        <p>We also compared it with <a href="https://pvwatts.nrel.gov">PVWatts</a>, the US government’s calculator, in 18 cities. In 16 it was within 7%. It read 12% high at Skyline High School and 9% high in London, both cloudy places. Part of that is NASA’s sunlight, which is averaged over a wide area. We haven’t found the rest at Skyline.</p>
+        <p>We also compared it with <a href="https://pvwatts.nrel.gov">PVWatts</a>, the US government’s calculator, in 18 cities. In 16 it was within 7%. It read 11% high at Skyline High School and 9% high in London, both cloudy places. Part of that is NASA’s sunlight, which is averaged over a wide area. We haven’t found the rest at Skyline.</p>
         <p>The clear-sky outline on the City tab is calculated from haze and elevation maps. Sunlight, estimates and city colours all use NASA’s record, which includes cloud.</p>
         <p>AI never does the arithmetic. In the version on claude.ai, Claude reads questions and calls the same tested calculator you see here.</p>
         <h2>Who made it</h2><p>Made by Samuel Adeniyi, a student at Skyline High School in Sammamish, Washington. The code was written with Claude, made by Anthropic. This is independent work. NASA, Google and Skyline have not reviewed or endorsed it.</p>

@@ -5,6 +5,7 @@
   import { byIso, cities, countryName, type City } from './lib/geo';
   import { around, LIGHTS, picture } from './lib/imagery';
   import { clearSky, yearly } from './lib/clearsky';
+  import { against, nearby } from './lib/local';
   import { recordAt } from './lib/world';
   let { place, weather, perKw, bundled, online, go, size }: { place: Place; weather: Weather; perKw: number; bundled: boolean; online: boolean; go: (p: Place) => void; size: () => void } = $props();
 
@@ -16,12 +17,13 @@
   const cloud = $derived(recordAt(place.lat, place.lon)?.cloud), high = $derived(sun.indexOf(Math.max(...sun))), low = $derived(sun.indexOf(Math.min(...sun)));
   const lost = $derived(clear ? Math.max(0, 1 - yearly(sun) / yearly(clear)) : null), rank = $derived(beats(perKw)), like = $derived(bundled ? twin(place, sun) : null), close = $derived(near(place));
   const shot = $derived(picture(LIGHTS, around(place.lat, place.lon, 0.7), 720, 720)), span = (h: number) => `${Math.floor(h)} h ${Math.round((h % 1) * 60)} min`;
-  const place1 = $derived(place.name.split(',')[0]);
+  const plain = $derived(/^\d/.test(place.name)), place1 = $derived(plain ? place.name : place.name.split(',')[0]);
+  const local = $derived(nearby(place.lat, place.lon)), off = $derived(local ? against(perKw, local) : 0);
   const same = (r: number) => (r > 0.995 ? 'more than nearly every city listed' : r < 0.005 ? 'less than nearly every city listed' : `more than ${Math.round(r * 100)}% of the ${whole(cities.length)} cities listed`);
 </script>
 
 <h1>{place1}</h1>
-<p class="soft where">{[place.name.includes(',') ? place.name.split(',')[1].trim() : '', place.region && place.region !== place1 ? place.region : '', countryName(place.iso)].filter(Boolean).join(', ')}</p>
+<p class="soft where">{[!plain && place.name.includes(',') ? place.name.split(',')[1].trim() : '', place.region && place.region !== place1 ? place.region : '', countryName(place.iso)].filter(Boolean).join(', ')}</p>
 
 {#if online && broken !== shot}<figure><img src={shot} alt="City lights around {place1} from space at night" width="720" height="720" onerror={() => (broken = shot)} /><figcaption>City lights around {place1}, from space. NASA Black Marble, 2016. About 155 km across.</figcaption></figure>{/if}
 
@@ -29,6 +31,7 @@
 <p>That’s what each kilowatt of panels could make here at the best fixed angle, without shade. It’s {same(rank)}.</p>
 <div class="rank" role="img" aria-label="Ranks above {Math.round(rank * 100)}% of listed cities"><i style:left="{rank * 100}%"></i></div>
 <div class="ends"><span>Least sun for panels</span><span>Most</span></div>
+{#if local && Math.abs(off) > 0.08}<p class="local">{local.who} says panels in {local.area} usually make about {whole(local.perKw)}. Sunledger reads {off > 0 ? 'high' : 'low'} here, so plan on {off > 0 ? 'the lower figure' : 'a little more'}. <a href={local.url} target="_blank" rel="noopener">Source</a></p>{/if}
 <div class="row"><button onclick={size}>Size an array here</button></div>
 
 <h2>Sunlight through the year</h2>
@@ -46,7 +49,7 @@
   <tr><th>Daylight today</th><td>{day.hours === 24 ? 'All day' : day.hours === 0 ? 'None' : span(day.hours)}</td></tr>
 </tbody></table>
 
-<h2>About {place1}</h2>
+<h2>About {plain ? 'this spot' : place1}</h2>
 <table><tbody>
   {#if city}<tr><th>People</th><td>{whole(city.people)}</td></tr><tr><th>Height above sea level</th><td>about {whole(city.height)} m</td></tr>{/if}
   {#if bundled}<tr><th>Average temperature</th><td>{(weather.temp.reduce((a, b) => a + b, 0) / 12).toFixed(0)}°C, from {Math.min(...weather.temp).toFixed(0)}° to {Math.max(...weather.temp).toFixed(0)}° by month</td></tr>{/if}

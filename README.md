@@ -2,29 +2,31 @@
 
 **Made by Samuel Adeniyi // Skyline High School**
 
-A dark, full-screen globe of the world's solar power. Spin it, play 25 years of change, ask a question, and estimate what panels would make anywhere.
+What could the sun do for your city? A globe of 11,592 cities. Search one and fly down to its lights, see its sunlight through the year, and estimate what solar panels would make there.
 
-![The globe answering "Which places on Earth use solar the most?"](docs/globe.png)
+![The front page: a globe of cities coloured by what panels could make in each](docs/site.png)
 
-**Status:** version 0.4. The first public release is planned for January 1, 2027. Nobody outside the project has used it yet.
+**Status:** version 0.5. The first public release is planned for January 1, 2027. Nobody outside the project has used it yet.
 
 ## What it does
 
-- **A real globe:** NASA satellite imagery with day and night where they are right now.
-- **Three layers:** solar's share of electricity from 2000 to 2025, clear-sky sunlight month by month, and plain satellite. The first two play like a film.
-- **Ask:** "Which places on Earth use solar?", "Compare India and China", "What size covers 9,000 kWh in Seattle?" The answer lights up the globe.
-- **Estimate anywhere:** search 4,442 cities, type coordinates, or click the globe. It starts at Skyline High School in Sammamish, Washington.
+- **Every city of 50,000 people or more**, as a point of light coloured by what one kilowatt of panels could make there in a year. Click one or search for it.
+- **Close up:** the globe flies down to the city and loads NASA's pictures of the land and its night lights.
+- **City facts:** sunlight by month beside a cloudless sky, rank among all cities, a city abroad with a similar year of sun, local time, sunrise and sunset, weather, people and neighbours.
+- **Real sunlight, bundled:** NASA POWER's monthly averages for the whole planet, 2001 to 2025, come with the site. Searches stay in the browser.
+- **25 years of change:** solar's share of each country's electricity from 2000 to 2025, played like a film.
+- **Ask:** "What are the best cities for solar panels?", "Compare India and China", "What size covers 9,000 kWh in Seattle?" The answer lights up the globe.
 - **Every direction at once:** a dial shows how well each slope and compass bearing would do.
 - **Money and emissions:** each line says whether it was recorded, estimated or entered by you.
 - **Adapts** to phones, tablets and large screens. It works without the globe if a browser can't draw it.
 
-| Clear-sky sunlight in June | Satellite, with live day and night |
+| Solar's share of electricity | Sunlight in June, cloud included |
 |---|---|
-| ![](docs/sunlight.png) | ![](docs/satellite.png) |
+| ![](docs/globe.png) | ![](docs/sunlight.png) |
 
 ## Real roofs
 
-Sunledger has been compared with a simulation, but not with enough real panels. The **Real roofs** tab is how that gets fixed.
+Sunledger has been compared with a simulation, but not with enough real panels. The **Roofs** tab is how that gets fixed.
 
 1. Someone types what their panels made last year, and sees how far off the estimate was. This needs no account and sends nothing.
 2. If they choose to, they open a filled-in GitHub form and submit it. It shows the array, the output and only a square about 110 km wide.
@@ -46,13 +48,13 @@ AI never does the arithmetic. Language models make mistakes with numbers, and th
 
 | Compared with | Result |
 |---|---|
-| [PVWatts](https://pvwatts.nrel.gov), the US government's calculator, in 18 cities | Within 7% in 16. **12% high at Skyline High School**, near Seattle, and 9% high in London |
+| [PVWatts](https://pvwatts.nrel.gov), the US government's calculator, in 18 cities | Within 7% in 16. **11% high at Skyline High School**, near Seattle, and 9% high in London |
 | A detailed hourly simulation at two US sites, eight directions each | Within 3.4% over a year. Single months up to 29% out |
 | Meters on real roofs | Not done. 20 readings are needed |
 
-At Skyline, about half of the gap comes from NASA's sunlight record. The cause of the rest is not known. The app warns you near Seattle and shows the local utility's lower figure. Nowhere in Africa, Asia, Australia or South America has been compared yet. [METHOD.md](METHOD.md) has every city and how to repeat the check.
+At Skyline, about half of the gap comes from NASA's sunlight record. The cause of the rest is not known. The app says so near Seattle and shows the local utility's lower figure. Nowhere in Africa, Asia, Australia or South America has been compared yet. [METHOD.md](METHOD.md) has every city and how to repeat the check.
 
-Sunledger cannot see shade. The clear-sky layer is calculated, not observed. Treat results as first estimates, not quotes or financial advice.
+Sunledger cannot see shade. NASA's sunlight is an average over about 100 km, and the clear-sky outline is calculated, not observed. Close-up pictures load from NASA's image service, which can see which area was asked for. Treat results as first estimates, not quotes or financial advice.
 
 ## Run it
 
@@ -67,12 +69,12 @@ npm run dev
 |---|---|
 | `npm test` | Unit tests, including the comparison with pvlib |
 | `npx playwright install chromium && npm run e2e` | Browser tests |
-| `npm run site` | Puts the public website together in `pages/`: the front page from `site/`, with the globe at `/globe/` |
 | `npm run e2e:other` | The same browser tests in Firefox and WebKit, Safari's engine |
-| `npm run e2e:live` | Asks the real NASA service |
+| `npm run e2e:live` | Loads real close-up pictures from NASA |
+| `npm run checked` | Recomputes the city comparison shown on the website |
 | `npm run build` | Type-check and build a static site in `dist/` |
 
-To refresh the data, see `scripts/` and `validation/reference.py`.
+To refresh NASA's record and the city list, run the **NASA record** workflow, then `npx tsx scripts/citysun.ts`. Other data is in `scripts/` and `validation/reference.py`.
 
 ## Privacy
 

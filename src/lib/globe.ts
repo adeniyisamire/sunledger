@@ -58,7 +58,7 @@ export class Globe {
   private dots: { list: Dot[]; at: THREE.Vector3[]; mesh: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial> } | null = null; private towns: { el: HTMLElement; at: THREE.Vector3 }[] = []; private named = 0; private namedFrom = new THREE.Vector3(); private close = 0; private asked = 0; dotsShown = 0;
   idle: boolean; private calm = matchMedia('(prefers-reduced-motion: reduce)').matches; private last = 0;
 
-  constructor(private box: HTMLElement, private labels: HTMLElement, file: (name: string) => string, on: { pick: (lat: number, lon: number, dot: number) => void; hover: (at: { lat: number; lon: number; x: number; y: number; dot: number } | null) => void }) {
+  constructor(private box: HTMLElement, private labels: HTMLElement, file: (name: string) => string, on: { pick: (lat: number, lon: number, dot: number) => void; hover: (at: { lat: number; lon: number; x: number; y: number; dot: number } | null) => void; still?: boolean }) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 800 ? 1.75 : 2));
     box.prepend(this.renderer.domElement);
@@ -78,6 +78,7 @@ export class Globe {
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     Object.assign(this.controls, { enablePan: false, enableDamping: true, dampingFactor: 0.07, minDistance: 1.06, maxDistance: 9 });
     this.idle = !this.calm;
+    if (on.still) { this.controls.enableZoom = false; this.renderer.domElement.style.touchAction = 'pan-y'; }
     const wake = () => { this.idle = false; this.flight = null; this.touch(); };
     this.controls.addEventListener('end', () => (this.closeness = this.camera.position.length() / this.fit));
     this.controls.addEventListener('start', wake); this.controls.addEventListener('change', () => this.touch());
@@ -108,7 +109,7 @@ export class Globe {
   }
   /** The largest city within a few pixels of a spot, or -1. */
   private dotAt(p: { lat: number; lon: number }, px: number): number {
-    if (!this.dots || !(this.dotsShown > 0.5 || this.camera.position.length() < 1.9)) return -1;
+    if (!this.dots || !(this.dotsShown > 0.5 || this.camera.position.length() < 1.6)) return -1;
     const v = toVector(p.lat, p.lon), reach = Math.cos((px * 2 * (this.camera.position.length() - 1) * Math.tan(19 * RAD)) / Math.max(1, this.box.clientHeight));
     return this.dots.at.findIndex((a) => a.dot(v) > reach);
   }
@@ -183,7 +184,7 @@ export class Globe {
   setPins(list: Pin[]) {
     for (const p of this.pins) p.el.remove();
     this.namedFrom.set(0, 0, 0);
-    this.pins = list.map((pin) => { const el = document.createElement('div'), t = document.createElement('span'); el.className = pin.main ? 'pin main' : 'pin'; t.textContent = pin.text; el.append(t); this.labels.append(el); return { pin, el, at: toVector(pin.lat, pin.lon) }; });
+    this.pins = list.map((pin) => { const el = document.createElement('div'), t = document.createElement('span'); el.className = pin.main ? 'pin here' : 'pin'; t.textContent = pin.text; el.append(t); this.labels.append(el); return { pin, el, at: toVector(pin.lat, pin.lon) }; });
     this.touch();
   }
   /** Turns to a place. A closeness of 1 shows the whole globe; smaller is nearer. */

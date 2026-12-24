@@ -22,6 +22,8 @@ jobs:
       - name: Live lookups
         run: npm run e2e:live
         continue-on-error: ${{ github.event_name == 'pull_request' }}
+      - uses: actions/upload-artifact@v4
+        with: { name: live, path: live, if-no-files-found: ignore }
   other-browsers:
     runs-on: ubuntu-latest
     timeout-minutes: 20

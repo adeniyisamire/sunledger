@@ -22,10 +22,10 @@ input:not([type=range]), select, textarea { display: block; width: 100%; font: 5
 .pin { position: absolute; left: 0; top: 0; visibility: hidden; }
 .pin span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap; font: 600 .82rem var(--head); text-shadow: 0 0 4px #000, 0 0 8px #000, 0 1px 2px #000; }
 
-.pin:not(.main)::before { content: ""; position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #fff; border: 2px solid #03050a; }
-.pin:not(.main) span { transform: translate(-50%, -145%); } .pin.mute span { display: none; }
-.pin.main::before { content: ""; position: absolute; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: var(--red); border: 3px solid #fff; }
-.pin.main span { transform: translate(14px, -50%); background: #03050ad9; padding: 2px 9px; border-radius: 99px; }
+.pin:not(.here)::before { content: ""; position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #fff; border: 2px solid #03050a; }
+.pin:not(.here) span { transform: translate(-50%, -145%); } .pin.mute span { display: none; }
+.pin.here::before { content: ""; position: absolute; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: var(--red); border: 3px solid #fff; }
+.pin.here span { transform: translate(14px, -50%); background: #03050ad9; padding: 2px 9px; border-radius: 99px; }
 
 .town { position: absolute; left: 0; top: 0; font: 600 .82rem var(--head); white-space: nowrap; margin: -21px 0 0; text-shadow: 0 0 4px #000, 0 0 8px #000, 0 1px 2px #000; color: #e8eeff; } .town { translate: -50% 0; }
 .tip { position: absolute; transform: translate(14px, -130%); background: #03050aee; border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; font-size: .9rem; pointer-events: none; white-space: nowrap; }

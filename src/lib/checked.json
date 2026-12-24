@@ -1,0 +1,128 @@
+[
+ {
+  "name": "Skyline HS, Sammamish",
+  "new": false,
+  "ours": 1139,
+  "pvwatts": 1022,
+  "gap": 11.4
+ },
+ {
+  "name": "Portland, Oregon",
+  "new": false,
+  "ours": 1203,
+  "pvwatts": 1153,
+  "gap": 4.3
+ },
+ {
+  "name": "San Francisco",
+  "new": false,
+  "ours": 1534,
+  "pvwatts": 1592,
+  "gap": -3.6
+ },
+ {
+  "name": "Phoenix",
+  "new": false,
+  "ours": 1784,
+  "pvwatts": 1788,
+  "gap": -0.2
+ },
+ {
+  "name": "Denver",
+  "new": false,
+  "ours": 1648,
+  "pvwatts": 1647,
+  "gap": 0.1
+ },
+ {
+  "name": "Minneapolis",
+  "new": false,
+  "ours": 1340,
+  "pvwatts": 1385,
+  "gap": -3.2
+ },
+ {
+  "name": "Miami",
+  "new": false,
+  "ours": 1446,
+  "pvwatts": 1552,
+  "gap": -6.8
+ },
+ {
+  "name": "New York",
+  "new": false,
+  "ours": 1282,
+  "pvwatts": 1323,
+  "gap": -3.1
+ },
+ {
+  "name": "Vancouver",
+  "new": true,
+  "ours": 1076,
+  "pvwatts": 1090,
+  "gap": -1.3
+ },
+ {
+  "name": "Spokane",
+  "new": true,
+  "ours": 1283,
+  "pvwatts": 1297,
+  "gap": -1.1
+ },
+ {
+  "name": "Boston",
+  "new": true,
+  "ours": 1276,
+  "pvwatts": 1343,
+  "gap": -5
+ },
+ {
+  "name": "Chicago",
+  "new": true,
+  "ours": 1259,
+  "pvwatts": 1342,
+  "gap": -6.2
+ },
+ {
+  "name": "Houston",
+  "new": true,
+  "ours": 1378,
+  "pvwatts": 1428,
+  "gap": -3.5
+ },
+ {
+  "name": "Atlanta",
+  "new": true,
+  "ours": 1405,
+  "pvwatts": 1421,
+  "gap": -1.1
+ },
+ {
+  "name": "Salt Lake City",
+  "new": true,
+  "ours": 1602,
+  "pvwatts": 1523,
+  "gap": 5.2
+ },
+ {
+  "name": "Los Angeles",
+  "new": true,
+  "ours": 1753,
+  "pvwatts": 1705,
+  "gap": 2.8
+ },
+ {
+  "name": "London",
+  "new": true,
+  "ours": 1010,
+  "pvwatts": 925,
+  "gap": 9.2
+ },
+ {
+  "name": "Madrid",
+  "new": true,
+  "ours": 1522,
+  "pvwatts": 1511,
+  "gap": 0.7
+ }
+]
