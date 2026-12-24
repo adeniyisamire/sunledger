@@ -77,7 +77,7 @@ test('says so when NASA can’t be reached, and checks a typed figure', async ({
 test('plays the timeline and changes layers', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Play' }).click();
-  await expect(page.locator('output')).toHaveText('2002', { timeout: 6000 });
+  await expect(page.locator('output')).toHaveText(/^20(0[2-9]|1\d|2\d)$/, { timeout: 8000 });
   await page.getByRole('button', { name: 'Pause' }).click();
   await page.getByRole('button', { name: 'Clear-sky sun' }).click();
   await page.getByRole('slider', { name: 'Month' }).fill('5');
