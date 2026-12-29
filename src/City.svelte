@@ -11,10 +11,10 @@
   import { recordAt } from './lib/world';
   let { place, weather, perKw, bundled, online, go, size }: { place: Place; weather: Weather; perKw: number; bundled: boolean; online: boolean; go: (p: Place) => void; size: () => void } = $props();
 
-  let now = $state(new Date()), broken = $state(''), tries = $state(0);
-  $effect(() => { void shot; tries = 0; });
+  let now = $state(new Date()), broken = $state(''), waiting = $state(false), tries = 0, timer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => { void shot; tries = 0; waiting = false; return () => clearTimeout(timer); });
   /** Asks for a dropped picture again a few times before leaving it out. */
-  function retry(url: string) { if (tries >= WAITS.length) broken = url; else setTimeout(() => { if (url === shot) tries++; }, WAITS[tries]); }
+  function retry() { if (tries >= WAITS.length) { broken = shot; return; } waiting = true; timer = setTimeout(() => (waiting = false), WAITS[tries++]); }
   $effect(() => { const t = setInterval(() => (now = new Date()), 20000); return () => clearInterval(t); });
   const city = $derived('people' in place ? (place as City) : null), country = $derived(byIso.get(place.iso));
   const day = $derived(daylight(place.lat, place.lon, now)), zone = $derived(place.zone);
@@ -31,7 +31,7 @@
 <h1>{place1}</h1>
 <p class="soft where">{[!plain && place.name.includes(',') ? place.name.split(',')[1].trim() : '', place.region && place.region !== place1 ? place.region : '', countryName(place.iso)].filter(Boolean).join(', ')}</p>
 
-{#if online && broken !== shot}<figure>{#key tries}<img src={shot} alt="City lights around {place1} from space at night" width="720" height="720" onerror={() => retry(shot)} />{/key}<figcaption>City lights around {place1}, from space. NASA Black Marble, 2016. About {distance(155)} across.</figcaption></figure>{/if}
+{#if online && broken !== shot}<figure>{#if waiting}<div class="wait">Asking NASA for the picture again…</div>{:else}<img src={shot} alt="City lights around {place1} from space at night" width="720" height="720" onerror={retry} />{/if}<figcaption>City lights around {place1}, from space. NASA Black Marble, 2016. About {distance(155)} across.</figcaption></figure>{/if}
 
 <h2 class="verdict">{standing(rank)}</h2>
 <p>Two or three panels here could make about {sameAs(perKw)}. {same(rank)}</p>
@@ -70,12 +70,13 @@
 </tbody></table>
 {#if close.length}<h3>Go to a city nearby</h3><div class="row chips">{#each close as c (c.city.id)}<button class="ghost" onclick={() => go(c.city)}>{c.city.name} <small>{distance(c.km)}</small></button>{/each}</div>{/if}
 <p class="units"><button class="ghost" onclick={() => setUnits(units.kind === 'us' ? 'metric' : 'us')}>{units.kind === 'us' ? 'Show °C and kilometers' : 'Show °F and miles'}</button></p>
-<p class="soft end">Sunlight, cloud and temperature are NASA averages for 2001 to 2025 over an area about {distance(100)} wide, not readings from the city itself. People and height are from GeoNames. Counts of people can be old, and may cover the city or its wider area.</p>
+<p class="soft end">Sunlight, cloud and temperature are NASA averages for 2001 to 2025. The sunlight is worked out from satellites over an area about {distance(100)} wide, not measured in the city itself. People and height are from GeoNames. Counts of people can be old, and may cover the city or its wider area.</p>
 
 <style>
   h1 { font: 650 2.1rem/1.05 var(--head); letter-spacing: -0.03em; }
   .where { margin-top: 4px; }
   figure { margin: 14px 0 0; } img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 14px; background: #0b1020; }
+  .wait { display: grid; place-items: center; aspect-ratio: 16 / 10; border-radius: 14px; background: #0b1020; color: var(--soft); font-size: 0.92rem; }
   figcaption { font-size: 0.84rem; color: var(--soft); margin-top: 6px; }
   .verdict { font-size: 1.35rem; line-height: 1.2; margin: 16px 0 6px; } .big { margin-top: 16px; } .big + p { margin-top: 2px; } .what { margin: 8px 0 0; } .units { margin-top: 18px; } .units button { min-height: 38px; padding: 6px 14px; }
   .rank { position: relative; height: 10px; border-radius: 99px; margin-top: 16px; background: linear-gradient(90deg, #12337f, #1d5fd0, #1493b5, #22b573, #9bd143, #ffe14d); }

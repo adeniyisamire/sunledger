@@ -96,7 +96,7 @@
   const CITY_LOW = 700, CITY_HIGH = 2000;
   let tab = $state<'city' | 'array' | 'money' | 'roofs' | 'countries' | 'about'>('city'), askOpen = $state(innerWidth >= 1240), panelOpen = $state(true);
   let shown = $state.raw<{ name: string; lat: number; lon: number }[]>([]), prompt = $state(''), lit = $state<string[]>([]), card = $state<{ lat: number; lon: number; name: string; c?: Country } | null>(null), tip = $state<{ x: number; y: number; text: string } | null>(null);
-  let stage: HTMLElement, labels: HTMLElement, globe: Globe | null = null, ready = $state(false), noGlobe = $state(false), wide = $state(innerWidth);
+  let stage: HTMLElement, labels: HTMLElement, globe: Globe | null = null, ready = $state(false), noGlobe = $state(false), wide = $state(innerWidth), timeHigh = $state(0);
 
   const cache = new Map<number, Map<string, Path2D>>();
   function outlines(w: number) {
@@ -155,13 +155,13 @@
     if (tab === 'roofs') for (const r of roofs) pins.push({ lat: r.lat, lon: r.lon, text: `${Math.round((100 * r.kwh) / r.estimate)}%` });
     globe!.setPins(pins);
   });
-  $effect(() => { void [panelOpen, askOpen, wide]; if (ready) globe!.frameIn(...room()); });
+  $effect(() => { void [panelOpen, askOpen, wide, timeHigh]; if (ready) globe!.frameIn(...room()); });
   $effect(() => {
     if (!playing) return;
     const t = setInterval(() => { if (layer === 'sun') month = (month + 1) % 12; else year = year >= 2025 ? 2000 : year + 1; }, layer === 'sun' ? 900 : 550);
     return () => clearInterval(t);
   });
-  const room = (): [number, number, number, number] => { const full = innerWidth > 900; return [full && panelOpen ? 424 : 0, full && askOpen && innerWidth >= 1240 ? 384 : 0, full ? 66 : 8, full ? 128 : 8]; };
+  const room = (): [number, number, number, number] => { const full = innerWidth > 900; return [full && panelOpen ? 424 : 0, full && askOpen && innerWidth >= 1240 ? 384 : 0, full ? 66 : 8, full ? timeHigh + 24 : 8]; };
   function setLayer(l: Layer) { layer = l; shown = []; playing = false; if (l !== 'share') lit = []; }
 
   const tools = makeTools({
@@ -175,7 +175,7 @@
   });
 
   // ---- downloads ----
-  const TAG = { measured: 'Recorded', estimate: 'Estimated', yours: 'Entered' };
+  const TAG = { measured: 'Satellite', estimate: 'Estimated', yours: 'Entered' };
   const csv = (v: string | number) => { const s = String(v); return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
   const save = (name: string, rows: (string | number)[][]) => saveText(name, '\ufeff' + rows.map((r) => r.map(csv).join(',')).join('\r\n'), 'text/csv');
   async function saveText(name: string, text: string, type = 'text/markdown') {
@@ -200,7 +200,7 @@
   const TABS = [['city', 'City'], ['array', 'Panels'], ['money', 'Savings'], ['roofs', 'Roofs'], ['countries', 'Countries'], ['about', 'About']] as const;
 </script>
 
-<div class={["app", askOpen && "ask"]}>
+<div class={["app", askOpen && "ask"]} style:--time="{timeHigh}px">
   <header>
     <div class="title"><a class="name" href="#top" aria-label="Sunledger, home"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#5b8def" stroke-width="2.4" /><path d="M3 16a13 13 0 0 1 26 0z" fill="#ffe14d" /><path d="M3 16h26" stroke="#fff" stroke-width="2.4" /></svg>Sunledger</a>
       <p class="by">Made by Samuel Adeniyi</p></div>
@@ -213,15 +213,15 @@
 
   <section class="stage" bind:this={stage} aria-label="Globe">
     <div class="labels" bind:this={labels} aria-hidden="true"></div>
-    {#if noGlobe}<p class="noglobe">This browser can’t draw the globe. Everything else works: search for a city, or use the Countries tab.</p>{/if}
+    {#if noGlobe}<img class="still" src={file('globe.jpg')} alt="" /><p class="noglobe">This browser can’t draw the globe. Everything else works: search for a city, or use the Countries tab.</p>{/if}
     {#if tip}<p class="tip" style:left="{tip.x}px" style:top="{tip.y}px">{tip.text}</p>{/if}
-    <div class="zoom"><button class="icon" aria-label="Zoom in" onclick={() => globe?.zoom(0.72)}>+</button><button class="icon" aria-label="Zoom out" onclick={() => globe?.zoom(1.38)}>−</button></div>
+    {#if !noGlobe}<div class="zoom"><button class="icon" aria-label="Zoom in" onclick={() => globe?.zoom(0.72)}>+</button><button class="icon" aria-label="Zoom out" onclick={() => globe?.zoom(1.38)}>−</button></div>{/if}
     {#if card}<div class="card" role="status"><button class="icon" aria-label="Close" onclick={() => (card = null)}>✕</button>
       <b>{card.name}</b>{#if card.c}<p>{card.c.share.toFixed(1)}% of electricity from solar in {card.c.year}.</p>{/if}
       <div class="row"><button onclick={() => { const p = at(+card!.lat.toFixed(2), +card!.lon.toFixed(2)); void go(p); }}>Estimate solar here</button>{#if card.c}<button class="ghost" onclick={() => { choose(card!.c!.iso); tab = 'countries'; card = null; }}>{picked.includes(card.c.iso) ? 'Stop comparing' : 'Compare'}</button>{/if}</div></div>{/if}
   </section>
 
-  <section class="time" aria-label="Map layer and time">
+  {#if !noGlobe}<section class="time" aria-label="Map layer and time" bind:offsetHeight={timeHigh}>
     <div class="layers" role="group" aria-label="Layer">{#each [['cities', 'Cities'], ['share', 'Solar share'], ['sun', 'Sunlight'], ['photo', 'Satellite']] as [id, name] (id)}<button aria-pressed={layer === id} onclick={() => setLayer(id as Layer)}>{name}</button>{/each}</div>
     {#if layer === 'photo'}<p class="caption">Day and night as they are right now. City lights are from an older NASA composite.</p>
     {:else if layer === 'cities'}<p class="caption">{whole(cities.length)} cities. Pick one, or search.</p><div class="legend"><i class="bar" style:background="linear-gradient(90deg, {RAMP.join(',')})"></i><span>{CITY_LOW} to {whole(CITY_HIGH)} kWh a year from each kW of panels</span></div>
@@ -232,7 +232,7 @@
       <div class="legend">{#if layer === 'sun'}<i class="bar" style:background="linear-gradient(90deg, {RAMP.join(',')})"></i><span>0 to {SUN_TOP} kWh/m² a day, cloud included</span>{:else}{#each LABELS as l, i (l)}<span><i style:background={RAMP[i]}></i>{l}</span>{/each}{/if}</div>
       {#if lit.length}<button class="ghost clear" onclick={() => (lit = [])}>Show every country</button>{/if}
     {/if}
-  </section>
+  </section>{/if}
 
   <aside class={["panel main", !panelOpen && "shut"]}>
     <button class="fold" aria-expanded={panelOpen} onclick={() => (panelOpen = !panelOpen)}>{panelOpen ? 'Hide panel' : 'Show panel'}</button>
@@ -281,10 +281,10 @@
         <p class="soft">From Ember (2026) and the Energy Institute (2026), processed by <a href="https://github.com/owid/energy-data">Our World in Data</a>. The latest year differs by country. A few small places have rough figures.</p>
       {:else}
         <h2>How it’s worked out</h2>
-        <p><span class="measured">Recorded</span> sunlight comes from <a href="https://power.larc.nasa.gov">NASA POWER</a>, which works it out from satellite observations averaged over many years and a wide area. It is not a reading taken at your address. The whole record, for 2001 to 2025, comes with the site, so your searches stay in your browser. The close-up pictures are the exception: they load from NASA, which can see which area was asked for.</p>
+        <p><span class="measured">Satellite</span> sunlight comes from <a href="https://power.larc.nasa.gov">NASA POWER</a>, which works it out from satellite observations averaged over many years and a wide area. It is not a reading taken at your address. The whole record, for 2001 to 2025, comes with the site, so your searches stay in your browser. The close-up pictures are the exception: they load from NASA, which can see which area was asked for.</p>
         <p>The model follows the sun’s path through a typical day of each month, turns the light onto your panels, and takes off heat, reflection, inverter and other losses.</p>
         <p>We checked it against a detailed hourly simulation at two US sites in eight directions each. Over a year it was within 3.4%. Single months were up to 29% out. {known.ready ? `Results from ${known.open} real roofs are in the Roofs tab.` : 'It hasn’t been checked against enough real roofs yet. You can help in the Roofs tab.'}</p>
-        <p>We also compared it with <a href="https://pvwatts.nrel.gov">PVWatts</a>, the US government’s calculator, in 25 cities on five continents. In 22 it was within 7%. It read 11% high in Sammamish, near Seattle, and in Nairobi, and 9% high in London. Most of the Nairobi and London gaps are in NASA’s sunlight, which is averaged over a wide area. In Sammamish that explains only about half, and we haven’t found the rest.</p>
+        <p>We also compared it with <a href="https://pvwatts.nlr.gov">PVWatts</a>, the US government’s calculator, in 25 cities on five continents. In 22 it was within 7%. It read 11% high in Sammamish, near Seattle, and in Nairobi, and 9% high in London. To see why, we compared sunlight on flat ground, before any panel is involved. There, NASA’s figure is already 10% above the one PVWatts uses in Nairobi, 8% in London and 6% in Sammamish. So most of the first two gaps is there before Sunledger’s own steps begin, but only about half of Sammamish’s. The two also cover different years, and both are worked out from satellites, so neither is proof.</p>
         <p>The clear-sky outline on the City tab is calculated from haze and elevation maps. Sunlight, estimates and city colours all use NASA’s record, which includes cloud.</p>
         <p>AI never does the arithmetic. In the version on claude.ai, Claude reads questions and calls the same tested calculator you see here.</p>
         <h2>Who made it</h2><p>Made by Samuel Adeniyi, a high school student. The code was written with Claude, made by Anthropic. This is independent work. NASA and Google have not reviewed or endorsed it.</p>

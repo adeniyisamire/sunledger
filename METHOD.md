@@ -12,7 +12,7 @@
 | Earth images | NASA Blue Marble and night lights, from the `three-globe` package | |
 | Country outlines | Natural Earth, through `world-atlas` | |
 
-"Recorded" in the app means the figure comes from one of these. It does not mean someone measured it at the reader's address.
+"Satellite" in the app marks sunlight from NASA POWER. It is an estimate NASA works out from satellites over a grid square, not a measurement at the reader's address. NASA compares it with ground stations to learn how far off it can be.
 
 ## Model
 
@@ -100,7 +100,43 @@ The first eight cities showed that cloudy places read too high. The weak-light a
 
 PVWatts is a model too. Agreeing with it is not proof of being right.
 
-It looked at first as if cloudy places read high. Seven more cities showed that this is wrong: cloudy Berlin is almost exact, and Nairobi is 11% high. In Nairobi and London the gap is in NASA's sunlight. PVWatts gave no answer for São Paulo.
+It looked at first as if cloudy places read high. Seven more cities showed that this is wrong: cloudy Berlin is almost exact, and Nairobi is 11% high. PVWatts gave no answer for São Paulo.
+
+### Sunlight by itself
+
+"Light alone" above still depends on Sunledger's own step from flat ground to a tilted panel. `validation/ground.ts` removes that step. It asks PVWatts for a panel lying flat, which gives the sunlight on level ground in its weather files. That is compared with NASA's all-sky sunlight on level ground. Both are in kWh/m² a day, averaged over the year.
+
+| City | NASA POWER | PVWatts | Gap in sunlight | Gap in the finished estimate |
+|---|---|---|---|---|
+| Nairobi | 5.82 | 5.29 | +10% | +11% |
+| London | 2.94 | 2.73 | +8% | +9% |
+| Sammamish, Washington | 3.42 | 3.21 | +6% | +11% |
+| Cape Town | 5.56 | 5.29 | +5% | +2% |
+| Los Angeles | 5.64 | 5.40 | +4% | +3% |
+| Salt Lake City | 4.80 | 4.72 | +2% | +5% |
+| Portland, Oregon | 3.67 | 3.62 | +2% | +4% |
+| Phoenix | 5.85 | 5.80 | +1% | 0% |
+| Spokane | 3.84 | 3.85 | 0% | -1% |
+| Denver | 4.86 | 4.88 | -1% | 0% |
+| Berlin | 2.84 | 2.85 | -1% | 0% |
+| Madrid | 4.70 | 4.73 | -1% | +1% |
+| New York | 3.92 | 3.96 | -1% | -3% |
+| Vancouver | 3.22 | 3.29 | -2% | -1% |
+| Minneapolis | 3.86 | 3.95 | -2% | -3% |
+| Atlanta | 4.51 | 4.62 | -2% | -1% |
+| Sydney | 4.65 | 4.77 | -2% | -5% |
+| Houston | 4.65 | 4.79 | -3% | -4% |
+| Tokyo | 3.89 | 4.01 | -3% | -4% |
+| Delhi | 4.89 | 5.05 | -3% | 0% |
+| Chicago | 3.84 | 3.97 | -3% | -6% |
+| San Francisco | 4.74 | 4.92 | -4% | -4% |
+| Miami | 5.01 | 5.21 | -4% | -7% |
+| Ile-Ife, Nigeria | 4.58 | 4.83 | -5% | -3% |
+| Boston | 3.81 | 4.07 | -6% | -5% |
+
+The typical gap in sunlight is 3%. In Nairobi and London, most of the gap in the finished estimate is there before Sunledger's panel model starts. In Sammamish about half is.
+
+Two limits. NASA's figures average 2001 to 2025, while PVWatts builds one typical year from a different satellite record (NSRDB). And both are estimates, so this shows where they differ, not which is right. That needs ground stations.
 
 PVGIS, the European Commission's calculator, was offline when this was written, so it has not been compared.
 

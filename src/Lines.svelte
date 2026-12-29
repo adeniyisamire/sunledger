@@ -2,6 +2,7 @@
   import type { Country } from './lib/geo';
   let { rows }: { rows: { c: Country; color: string }[] } = $props();
   let wide = $state(700), at = $state<number | null>(null);
+  const SHORT: Record<string, string> = { US: 'US', GB: 'UK', AE: 'UAE' };
   const H = 230, L = 36, R = 92, T = 14, B = 28;
   const last = $derived(Math.max(...rows.map((r) => r.c.year), 2024));
   const top = $derived.by(() => { const m = Math.max(...rows.flatMap((r) => r.c.history.map((v) => v ?? 0)), 1); const s = [1, 2, 5, 10, 20, 25].find((k) => m / k <= 5) ?? 50; return { s, max: Math.ceil(m / s) * s }; });
@@ -24,7 +25,7 @@
     {#each rows as r (r.c.iso)}<path d={line(r.c.history)} fill="none" stroke={r.color} stroke-width="2.5" stroke-linejoin="round" />
       <circle cx={x(r.c.year)} cy={y(r.c.share)} r="5" fill={r.color} stroke="#0a1120" stroke-width="2" />
       {#if at !== null && r.c.history[at - 2000] != null}<circle cx={x(at)} cy={y(r.c.history[at - 2000]!)} r="5" fill={r.color} stroke="#0a1120" stroke-width="2" />{/if}{/each}
-    {#each ends as e (e.c.iso)}<text class="end" x={wide - R + 12} y={e.y + 5}>{e.c.name.length > 11 ? e.c.name.slice(0, 10) + '…' : e.c.name}</text>{/each}
+    {#each ends as e (e.c.iso)}<text class="end" x={wide - R + 12} y={e.y + 5}>{SHORT[e.c.iso] ?? (e.c.name.length > 11 ? e.c.name.slice(0, 10) + '…' : e.c.name)}</text>{/each}
   </svg>
   <p aria-hidden="true">{#if at !== null}<b>{at}</b> {#each rows as r (r.c.iso)}<span><i style:background={r.color}></i>{r.c.name} {r.c.history[at - 2000]?.toFixed(1) ?? 'no data'}{r.c.history[at - 2000] != null ? '%' : ''}</span>{/each}{:else}{#each rows as r (r.c.iso)}<span><i style:background={r.color}></i>{r.c.name}</span>{/each}{/if}</p>
 </div>

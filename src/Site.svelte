@@ -16,7 +16,9 @@
   const heat = (v: number) => (v - 700) / 1300;
   const six = [['phoenix', 'Phoenix', 'US'], ['delhi', 'Delhi', 'IN'], ['lagos', 'Lagos', 'NG'], ['seattle', 'Seattle', 'US'], ['london', 'London', 'GB'], ['chengdu', 'Chengdu', 'CN']].map(([img, n, i]) => ({ img, c: pick(n, i) }));
   const home = pick('Ile-Ife', 'NG'), seattle = pick('Seattle', 'US');
-  const gaps = [...checked].sort((a, b) => b.gap - a.gap), close = checked.filter((r) => Math.abs(r.gap) < 7).length, sammamish = checked.find((r) => r.name.startsWith('Sammamish'))!;
+  const gaps = [...checked].sort((a, b) => b.gap - a.gap), close = checked.filter((r) => Math.abs(r.gap) < 7).length, one = (n: string) => checked.find((r) => r.name.startsWith(n))!, sammamish = one('Sammamish');
+  const parts = [one('Nairobi'), one('London'), sammamish, one('Berlin')], signed = (g: number) => `${Math.round(g) > 0 ? '+' : ''}${Math.round(g) || 0}%`;
+  const near = gaps.filter((r) => Math.abs(r.gap) < 7), far = gaps.filter((r) => Math.abs(r.gap) >= 7);
   const x = (g: number) => ((g + 15) / 30) * 100, short = (n: string) => n.split(',')[0];
 
   onMount(() => {
@@ -37,7 +39,7 @@
 <div class="site">
   <a class="skip" href="#cities">Skip to content</a>
   <section class="hero">
-    <div class="sky" bind:this={stage} aria-hidden="true"><div class="labels" bind:this={labels}></div></div>
+    <div class="sky" bind:this={stage} aria-hidden="true"><div class="labels" bind:this={labels}></div>{#if noGlobe}<img class="still" src={file('globe.jpg')} alt="" />{/if}</div>
     <nav aria-label="Main"><a class="name" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#5b8def" stroke-width="2.4" /><path d="M3 16a13 13 0 0 1 26 0z" fill="#ffe14d" /><path d="M3 16h26" stroke="#fff" stroke-width="2.4" /></svg>Sunledger</a>
       <span><a href="#accuracy">Accuracy</a><a href="#maker">Who made it</a><button onclick={() => open(null)}>Open the globe</button></span></nav>
     <div class="say">
@@ -49,7 +51,7 @@
       </div>
       <p class="credit">Made by Samuel Adeniyi</p>
     </div>
-    <p class="key">Each point is a city. Yellow ones get the most from solar panels, blue the least.{noGlobe ? ' This browser can’t draw the globe.' : ''}</p>
+    <p class="key">Each point is a city. Yellow ones get the most from solar panels, blue the least.{noGlobe ? ' This is a still picture, because this browser can’t draw the moving globe.' : ''}</p>
   </section>
 
   <main>
@@ -65,21 +67,25 @@
       <div class="steps">
         <div><h3>NASA knows how sunny it is</h3><p>Satellites have watched Earth’s clouds and sunlight for decades. NASA’s POWER project turns that into monthly averages for the whole planet, and Sunledger carries them for 2001 to 2025.</p></div>
         <div><h3>Sunledger follows the sun</h3><p>For each month it traces the sun across the sky and works out how much light would land on panels facing your way.</p></div>
-        <div><h3>Then it’s honest about losses</h3><p>Heat, dirt, wiring and weak light all waste some. It takes those off, and tells you which numbers are recorded and which are estimates.</p></div>
+        <div><h3>Then it’s honest about losses</h3><p>Heat, dirt, wiring and weak light all waste some. It takes those off, and tells you which numbers come from satellites and which are estimates.</p></div>
       </div>
       <p class="soft">It also shows how much of each country’s electricity has come from the sun since 2000, from Ember and the Energy Institute through Our World in Data.</p>
     </section>
 
     <section id="accuracy">
-      <h2>Usually close, but too high near Seattle</h2>
-      <p class="lead">I checked it against PVWatts, the US government’s solar calculator, in {checked.length} cities on five continents. In {close} of them the two were within 7%. In Sammamish, near Seattle, it reads {Math.round(sammamish.gap)}% high, and I’m still working out why.</p>
+      <h2>Usually close, but high in three cities</h2>
+      <p class="lead">I checked it against PVWatts, the US government’s solar calculator, in {checked.length} cities on five continents. In {close} of them the two were within 7%. It reads {Math.round(sammamish.gap)}% high in Sammamish, near Seattle, {Math.round(one('Nairobi').gap)}% high in Nairobi and {Math.round(one('London').gap)}% high in London.</p>
       <div class="gaps" role="img" aria-label="Gap between Sunledger and PVWatts in {checked.length} cities, from {gaps.at(-1)!.gap}% in {short(gaps.at(-1)!.name)} to +{gaps[0].gap}% in {short(gaps[0].name)}. The table below lists them all.">
         <span class="band"></span><span class="zero"></span>
-        {#each gaps as r, i (r.name)}<i class={{ far: Math.abs(r.gap) >= 7 }} style:left="{x(r.gap)}%" style:top="{22 + (i % 4) * 17}px"></i>{/each}
-        {#each [sammamish, checked.find((r) => r.name === 'Nairobi')!, checked.find((r) => r.name === 'London')!] as r, i (r.name)}<b style:left="{x(r.gap)}%" style:top={['94px', '-26px', '-2px'][i]}>{short(r.name)}, +{Math.round(r.gap)}%</b>{/each}
+        {#each near as r, i (r.name)}<i style:left="{x(r.gap)}%" style:top="{16 + (i % 4) * 17}px"></i>{/each}
+        {#each far as r, i (r.name)}<i class="far" style:left="{x(r.gap)}%" style:top="{92 + i * 21}px"></i><b style:right="calc({100 - x(r.gap)}% + 14px)" style:top="{88 + i * 21}px">{short(r.name)}, {signed(r.gap)}</b>{/each}
         <em style:left="{x(-15)}%">15% lower</em><em style:left="{x(0)}%">Same as PVWatts</em><em style:left="{x(15)}%">15% higher</em>
       </div>
-      <details><summary>See all {checked.length} cities</summary><table><thead><tr><th>City</th><th>Sunledger</th><th>PVWatts</th><th>Gap</th></tr></thead><tbody>{#each gaps as r (r.name)}<tr><th>{r.name}</th><td>{whole(r.ours)}</td><td>{whole(r.pvwatts)}</td><td>{r.gap > 0 ? '+' : ''}{r.gap}%</td></tr>{/each}</tbody></table><p class="soft">kWh a year from 1 kW at 30° facing the equator, with 14% losses.</p></details>
+      <details><summary>See all {checked.length} cities</summary><table><thead><tr><th>City</th><th>Sunledger</th><th>PVWatts</th><th>Gap</th><th>Gap in sunlight alone</th></tr></thead><tbody>{#each gaps as r (r.name)}<tr><th>{r.name}</th><td>{whole(r.ours)}</td><td>{whole(r.pvwatts)}</td><td>{r.gap > 0 ? '+' : ''}{r.gap}%</td><td>{r.sunGap > 0 ? '+' : ''}{r.sunGap}%</td></tr>{/each}</tbody></table><p class="soft">kWh a year from 1 kW at 30° facing the equator, with 14% losses. Sunlight alone is what reaches flat ground.</p></details>
+      <div class="why">
+        <div><h3>Where the gap comes from</h3><p>An estimate has two parts: how much sunlight arrives, and what the panels do with it. So I compared the sunlight by itself, on flat ground, before any panel is involved.</p><p>In Nairobi and London, most of the gap is already there. Near Seattle it’s only about half, so something in my own model may be adding the rest.</p><p class="soft">The years don’t match exactly. NASA’s sunlight is an average of 2001 to 2025, and PVWatts builds one typical year. Both are worked out from satellites, so neither proves the other wrong.</p></div>
+        <table><thead><tr><th>City</th><th>Sunlight alone</th><th>Finished estimate</th></tr></thead><tbody>{#each parts as r (r.name)}<tr><th>{short(r.name)}</th><td>{signed(r.sunGap)}</td><td>{signed(r.gap)}</td></tr>{/each}</tbody></table>
+      </div>
       <div class="two">
         <div><h3>What it can’t tell you</h3><p>It can’t see trees, chimneys or mountains. NASA’s sunlight is averaged over an area about 60 miles (100 km) wide. Treat every result as a first estimate, not a quote.</p></div>
         <div><h3>What it still needs</h3><p>Real roofs. Agreeing with another calculator isn’t proof. If you have panels and know what they made last year, the Roofs tab will check them. I need 20 before I’ll say how accurate it is.</p></div>
@@ -105,7 +111,7 @@
       </div>
       <h3 class="tell">If you know solar, maps or Earth data, please tell me what to fix</h3>
       <ul>
-        <li>Why might it read high near Seattle and in Nairobi, but almost exactly right in Berlin?</li>
+        <li>Why might NASA’s sunlight sit above PVWatts’ in Nairobi and London, but match it in Berlin?</li>
         <li>Is there a better way to use NASA POWER’s data for a single city?</li>
         <li>What would make it useful in your work, or in a classroom?</li>
       </ul>
@@ -126,6 +132,7 @@
   nav span { display: flex; align-items: center; gap: 24px; } nav span a { color: var(--white); text-decoration: none; font-weight: 500; } nav span a:hover { text-decoration: underline; }
   .hero { position: relative; min-height: min(100dvh, 940px); display: flex; flex-direction: column; }
   .sky { position: absolute; inset: 0; } .sky :global(canvas) { position: absolute; inset: 0; }
+  .sky .still { position: absolute; right: 1%; left: auto; top: 50%; transform: translateY(-50%); width: min(52%, 740px); opacity: 1; margin: 0; }
   .say { position: relative; z-index: 1; width: min(560px, 100%); margin: auto 0; padding: 24px clamp(16px, 4vw, 56px); box-sizing: content-box; }
   h1 { font: 650 clamp(2.6rem, 5.4vw, 4.6rem) / 1.02 var(--head); letter-spacing: -0.04em; text-wrap: balance; }
   .say > p { font-size: 1.15rem; margin-top: 20px; max-width: 46ch; } .say .credit { font-size: 1rem; color: var(--pale); }
@@ -141,10 +148,11 @@
   .cities img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; background: #0b1020; margin-bottom: 12px; } .cities b { font: 600 1.05rem var(--head); }   .cities strong { font: 650 1.7rem/1.15 var(--head); letter-spacing: -0.03em; } .cities i { height: 8px; border-radius: 0 4px 4px 0; margin-top: 10px; }
   .how { max-width: none !important; background: #0a1430; } .how > * { max-width: 1168px; margin-inline: auto; } .how h2 { max-width: 1168px; }
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-block: 30px 26px; }
-  .gaps { position: relative; height: 120px; margin: 54px 0 46px; border-bottom: 1px solid var(--soft); } .gaps > * { position: absolute; }
-  .band { inset: 0 auto 0 26.667%; width: 46.667%; background: #5b8def26; } .zero { inset: 0 auto 0 50%; border-left: 2px solid var(--white); }
+  .gaps { position: relative; height: 162px; margin: 34px 0 46px; border-bottom: 1px solid var(--soft); } .gaps > * { position: absolute; }
+  .band { inset: 0 auto 0 26.667%; width: 46.667%; background: #5b8def26; } .zero { inset: 0 auto 76px 50%; border-left: 2px solid var(--white); }
   .gaps i { width: 13px; height: 13px; margin-left: -6.5px; border-radius: 50%; background: var(--blue); } .gaps i.far { background: var(--yellow); }
-  .gaps b { transform: translateX(-50%); white-space: nowrap; font-size: 0.92rem; background: var(--black); padding: 0 4px; } .gaps b:first-of-type { transform: translateX(-75%); } .gaps em { top: 100%; padding-top: 8px; font-style: normal; font-size: 0.88rem; color: var(--soft); white-space: nowrap; transform: translateX(-50%); } .gaps em:first-of-type { transform: none; } .gaps em:last-of-type { transform: translateX(-100%); }
+  .gaps b { white-space: nowrap; font-size: 0.92rem; line-height: 21px; } .gaps em { top: 100%; padding-top: 8px; font-style: normal; font-size: 0.88rem; color: var(--soft); white-space: nowrap; transform: translateX(-50%); } .gaps em:first-of-type { transform: none; } .gaps em:last-of-type { transform: translateX(-100%); }
+  .why { display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; margin-top: 44px; align-items: start; } .why p + p { margin-top: 12px; } .why table { margin: 0; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 34px; } details { max-width: 640px; }
   .maker { display: grid; grid-template-columns: 1.4fr 1fr; gap: clamp(28px, 5vw, 72px); align-items: center; } .maker p { font-size: 1.08rem; margin-top: 16px; }
   .ife { display: grid; justify-items: start; gap: 4px; text-align: left; border-radius: 24px; padding: clamp(24px, 3vw, 38px); background: var(--yellow); border: 0; color: #1c1400; font-weight: 500; font-size: 1.05rem; line-height: 1.4; } .ife:hover { background: #ffdc72; } .ife b { font: 600 1.2rem var(--head); } .ife strong { font: 650 clamp(3.4rem, 7vw, 5.4rem) / 1 var(--head); letter-spacing: -0.05em; } .ife u { margin-top: 14px; font-weight: 600; }
@@ -154,7 +162,7 @@
   @media (max-width: 900px) {
     .hero { min-height: 0; } .sky { position: relative; order: 2; inset: auto; height: 96vw; max-height: 560px; } .say { margin: 0; width: auto; box-sizing: border-box; padding-top: 18px; } .key { order: 3; }
     nav span a { display: none; }
-    .cities ol { grid-template-columns: repeat(3, 1fr); } .steps, .two, .maker { grid-template-columns: 1fr; gap: 26px; }
+    .cities ol { grid-template-columns: repeat(3, 1fr); } .steps, .two, .maker, .why { grid-template-columns: 1fr; gap: 26px; } .sky .still { width: min(96%, 540px); left: 0; right: 0; margin-inline: auto; }
   }
   @media (max-width: 560px) { .cities ol { grid-template-columns: repeat(2, 1fr); } }
 </style>
