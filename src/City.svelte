@@ -3,7 +3,7 @@
   import { beats, clock, daylight, near, twin } from './lib/city';
   import type { Place, Weather } from './lib/climate';
   import { byIso, countryName, type City } from './lib/geo';
-  import { around, LIGHTS, picture } from './lib/imagery';
+  import { around, LIGHTS, picture, WAITS } from './lib/imagery';
   import { clearSky, yearly } from './lib/clearsky';
   import { against, nearby } from './lib/local';
   import { like as sameAs, panelsFor, standing, US_HOME } from './lib/everyday';
@@ -11,7 +11,10 @@
   import { recordAt } from './lib/world';
   let { place, weather, perKw, bundled, online, go, size }: { place: Place; weather: Weather; perKw: number; bundled: boolean; online: boolean; go: (p: Place) => void; size: () => void } = $props();
 
-  let now = $state(new Date()), broken = $state('');
+  let now = $state(new Date()), broken = $state(''), tries = $state(0);
+  $effect(() => { void shot; tries = 0; });
+  /** Asks for a dropped picture again a few times before leaving it out. */
+  function retry(url: string) { if (tries >= WAITS.length) broken = url; else setTimeout(() => { if (url === shot) tries++; }, WAITS[tries]); }
   $effect(() => { const t = setInterval(() => (now = new Date()), 20000); return () => clearInterval(t); });
   const city = $derived('people' in place ? (place as City) : null), country = $derived(byIso.get(place.iso));
   const day = $derived(daylight(place.lat, place.lon, now)), zone = $derived(place.zone);
@@ -28,7 +31,7 @@
 <h1>{place1}</h1>
 <p class="soft where">{[!plain && place.name.includes(',') ? place.name.split(',')[1].trim() : '', place.region && place.region !== place1 ? place.region : '', countryName(place.iso)].filter(Boolean).join(', ')}</p>
 
-{#if online && broken !== shot}<figure><img src={shot} alt="City lights around {place1} from space at night" width="720" height="720" onerror={() => (broken = shot)} /><figcaption>City lights around {place1}, from space. NASA Black Marble, 2016. About {distance(155)} across.</figcaption></figure>{/if}
+{#if online && broken !== shot}<figure>{#key tries}<img src={shot} alt="City lights around {place1} from space at night" width="720" height="720" onerror={() => retry(shot)} />{/key}<figcaption>City lights around {place1}, from space. NASA Black Marble, 2016. About {distance(155)} across.</figcaption></figure>{/if}
 
 <h2 class="verdict">{standing(rank)}</h2>
 <p>Two or three panels here could make about {sameAs(perKw)}. {same(rank)}</p>

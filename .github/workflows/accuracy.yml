@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [validation/cities.ts, src/lib/solar.ts, src/lib/climate.ts]
+    paths: [validation/cities.ts, validation/ground.ts, src/lib/solar.ts, src/lib/climate.ts]
 permissions:
   contents: read
 jobs:
@@ -12,8 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: npx tsx validation/ground.ts
       - run: npx tsx validation/cities.ts

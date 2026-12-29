@@ -1,0 +1,18 @@
+{
+ "Nairobi": {
+  "flat": 5.29,
+  "weather": "NSRDB PSM V4 Meteosat Prime Meridian tmy-2022 1.0.0"
+ },
+ "Sammamish, Washington": {
+  "flat": 3.212,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "London": {
+  "flat": 2.733,
+  "weather": "NSRDB PSM V4 Meteosat Prime Meridian tmy-2022 1.0.0"
+ },
+ "Berlin": {
+  "flat": 2.854,
+  "weather": "NSRDB PSM V4 Meteosat Prime Meridian tmy-2022 1.0.0"
+ }
+}

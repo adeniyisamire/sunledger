@@ -1,6 +1,6 @@
 /** A satellite globe: real day and night, a data layer, borders and pins. */
 import * as THREE from 'three';
-import { around, LAND, LIGHTS, picture } from './imagery';
+import { again, around, LAND, LIGHTS, picture } from './imagery';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 export interface Pin { lat: number; lon: number; text: string; main?: boolean }
@@ -128,7 +128,7 @@ export class Globe {
   dive(lat: number, lon: number) {
     const turn = ++this.asked, box = around(lat, lon, 4), px = Math.min(this.renderer.capabilities.maxTextureSize, innerWidth < 800 ? 768 : 1280);
     this.down(lat, lon, 1.3);
-    const get = (layer: string) => new THREE.TextureLoader().loadAsync(picture(layer, box, px));
+    const get = (layer: string) => again(() => new THREE.TextureLoader().loadAsync(picture(layer, box, px)), () => turn === this.asked && !this.stopped);
     Promise.all([get(LAND), get(LIGHTS)]).then(([day, night]) => {
       if (turn !== this.asked || this.stopped) { day.dispose(); night.dispose(); return; }
       for (const t of [day, night]) { t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; }
