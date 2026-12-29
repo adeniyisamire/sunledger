@@ -223,7 +223,7 @@ test('no map button covers another, on any layer or screen width', async ({ page
     await page.setViewportSize({ width: w, height: 800 });
     for (const layer of ['Cities', 'Solar share', 'Sunlight', 'Satellite']) {
       await tab(page, layer);
-      const hits = await page.evaluate(() => {
+      const hits = () => page.evaluate(() => {
         const box = (e: Element) => e.getBoundingClientRect(), all = [...document.querySelectorAll('.layers button, .time .icon, .zoom button, .askpanel')].filter((e) => box(e).width);
         const bad = all.filter((e) => e.matches('.layers button') && e.scrollWidth > e.clientWidth + 1).map((e) => `${e.textContent} is cut off`);
         const time = document.querySelector('.time')!;
@@ -231,7 +231,8 @@ test('no map button covers another, on any layer or screen width', async ({ page
         for (const [i, e] of all.entries()) for (const f of all.slice(i + 1)) { const a = box(e), b = box(f); if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push(`${e.textContent} covers ${f.textContent}`); }
         return bad;
       });
-      expect(hits, `${layer} at ${w}`).toEqual([]);
+      // The page measures the map box, then moves the rest a frame later.
+      await expect.poll(hits, { message: `${layer} at ${w}`, timeout: 5000 }).toEqual([]);
     }
   }
 });
