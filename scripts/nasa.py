@@ -7,6 +7,8 @@ public/nasa.png   NASA POWER long-term monthly averages on a one-degree grid, tw
 src/lib/cities.json  Cities of 50,000 people or more, from GeoNames (CC BY 4.0). The last number is how much warmer, in tenths of
                   a degree, NASA's own half-degree cell is than the one-degree average. It matters in mountains.
 
+public/towns.json    US places of 500 to 50,000 people, from GeoNames, in the same shape.
+
 Then run: npx tsx scripts/citysun.ts
 """
 import csv, datetime, io, json, zipfile
@@ -63,6 +65,20 @@ print("CHECK city warmth", max(warm), min(warm), sum(abs(w) > 10 for w in warm),
 zones = sorted({r[7] for r in rows})
 json.dump({"made": datetime.date.today().isoformat(), "zones": zones, "rows": [[*r[:7], zones.index(r[7]), w] for r, w in zip(rows, warm)]}, open("src/lib/cities.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print("CITIES", len(rows), sum(r[4] >= 100000 for r in rows), rows[:2], [r for r in rows if r[0] in ("Sammamish", "Ile-Ife", "Ife")])
+
+# Smaller places in the 50 states and Washington, D.C.: 500 people or more, below the 50,000 of the main list. Loaded only when needed.
+towns = []
+with zipfile.ZipFile(io.BytesIO(get("cities500.zip").content)) as z:
+    for x in csv.reader(io.TextIOWrapper(z.open("cities500.txt"), "utf8"), delimiter="\t", quoting=csv.QUOTE_NONE):
+        if x[8] == "US" and 500 <= int(x[14]) < 50000 and x[7] not in ("PPLX", "PPLH", "PPLQ", "PPLW", "PPLCH") and f"US.{x[10]}" in areas:
+            towns.append([x[1], x[10], round(float(x[4]), 2), round(float(x[5]), 2), int(x[14]), int(x[16]), x[17]])
+towns.sort(key=lambda r: -r[4])
+near = T.sel(lat=xr.DataArray([r[2] for r in towns], dims="c"), lon=xr.DataArray([r[3] for r in towns], dims="c"), method="nearest").mean(T.dims[0]).values
+warm = [int(round(10 * (near[i] - wide[min(179, int(90 - r[2])), min(359, int(r[3] + 180))]))) for i, r in enumerate(towns)]
+zones = sorted({r[6] for r in towns})
+states = {k[3:]: v for k, v in areas.items() if k.startswith("US.")}
+json.dump({"made": datetime.date.today().isoformat(), "zones": zones, "states": states, "rows": [[*r[:6], zones.index(r[6]), w] for r, w in zip(towns, warm)]}, open("public/towns.json", "w"), ensure_ascii=False, separators=(",", ":"))
+print("TOWNS", len(towns), len(states), {s: sum(r[1] == s for r in towns) for s in states})
 
 # Six city-light pictures for the front page, from NASA's Black Marble.
 import os; os.makedirs("public/lights", exist_ok=True)
