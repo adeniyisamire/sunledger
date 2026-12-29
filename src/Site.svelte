@@ -4,7 +4,9 @@
   import type { Place } from './lib/climate';
   import { whole } from './lib/advice';
   import { fridges } from './lib/everyday';
-  import { cities, countryName, findPlaces } from './lib/geo';
+  import { cities, countryName, findPlaces, loadTowns, towns } from './lib/geo';
+  import State from './State.svelte';
+  import { inUS, PRICE_MONTH, PRICE_SOURCE, states, worth } from './lib/states';
   import { Globe } from './lib/globe';
   import { css, mix } from './lib/scale';
   let { open }: { open: (p: Place | null) => void } = $props();
@@ -12,7 +14,10 @@
   const files = (window as any).SUNLEDGER_FILES as Record<string, string> | undefined, file = (n: string) => files?.[n] ?? import.meta.env.BASE_URL + n;
   const publicRepo = import.meta.env.VITE_SHARING === 'on', REPO = 'https://github.com/adeniyisamire/sunledger', MAIL = 'adeniyisamire@gmail.com';
   let query = $state(''), stage: HTMLElement, labels: HTMLElement, noGlobe = $state(false), copied = $state(false);
-  const found = $derived(findPlaces(query)), pick = (name: string, iso: string) => cities.find((c) => c.name === name && c.iso === iso)!;
+  let townsReady = $state(towns.length > 0), code = $state('');
+  const wake = () => void loadTowns(file('towns.json')).then((ok) => { if (ok) townsReady = true; });
+  const chosen = $derived(states.find((s) => s.code === code)), ranked = [...states].sort((a, b) => worth(b) - worth(a)), st = (c: string) => states.find((s) => s.code === c)!, MA = st('MA'), AZ = st('AZ'), total = cities.length + inUS - cities.filter((c) => c.iso === 'US').length;
+  const found = $derived((void townsReady, findPlaces(query))), pick = (name: string, iso: string) => cities.find((c) => c.name === name && c.iso === iso)!;
   const heat = (v: number) => (v - 700) / 1300;
   const six = [['phoenix', 'Phoenix', 'US'], ['delhi', 'Delhi', 'IN'], ['lagos', 'Lagos', 'NG'], ['seattle', 'Seattle', 'US'], ['london', 'London', 'GB'], ['chengdu', 'Chengdu', 'CN']].map(([img, n, i]) => ({ img, c: pick(n, i) }));
   const home = pick('Ile-Ife', 'NG'), seattle = pick('Seattle', 'US');
@@ -41,13 +46,13 @@
   <section class="hero">
     <div class="sky" bind:this={stage} aria-hidden="true"><div class="labels" bind:this={labels}></div>{#if noGlobe}<img class="still" src={file('globe.jpg')} alt="" />{/if}</div>
     <nav aria-label="Main"><a class="name" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#5b8def" stroke-width="2.4" /><path d="M3 16a13 13 0 0 1 26 0z" fill="#ffe14d" /><path d="M3 16h26" stroke="#fff" stroke-width="2.4" /></svg>Sunledger</a>
-      <span><a href="#accuracy">Accuracy</a><a href="#maker">Who made it</a><button onclick={() => open(null)}>Open the globe</button></span></nav>
+      <span><a href="#states">States</a><a href="#accuracy">Accuracy</a><a href="#maker">Who made it</a><button onclick={() => open(null)}>Open the globe</button></span></nav>
     <div class="say">
       <h1>What could the sun do for your city?</h1>
-      <p>Sunledger is a globe of {whole(cities.length)} cities. Type yours to fly there, see its lights from space, and find out what a few solar panels could power.</p>
+      <p>Sunledger is a globe of {whole(total)} places, including small towns in every US state. Type yours to fly there, see its lights from space, and find out what a few solar panels could power.</p>
       <div class="find">
-        <input type="search" autocomplete="off" aria-label="Find a city" placeholder="Type any city" bind:value={query} onkeydown={(e) => { if (e.key === 'Enter' && found[0]) open(found[0]); }} />
-        {#if found.length}<ul>{#each found.slice(0, 5) as p, i (i)}<li><button onclick={() => open(p)}>{p.name}, {p.region && p.region !== p.name ? `${p.region}, ` : ''}{countryName(p.iso)}</button></li>{/each}</ul>{:else if query.trim().length > 2}<p class="none">No city of 50,000 or more matches. Try a bigger one nearby.</p>{/if}
+        <input type="search" autocomplete="off" aria-label="Find a city" placeholder="Type a city or US town" bind:value={query} onfocus={wake} onkeydown={(e) => { if (e.key === 'Enter' && found[0]) open(found[0]); }} />
+        {#if found.length}<ul>{#each found.slice(0, 5) as p, i (i)}<li><button onclick={() => open(p)}>{p.name}, {p.region && p.region !== p.name ? `${p.region}, ` : ''}{countryName(p.iso)}</button></li>{/each}</ul>{:else if query.trim().length > 2}<p class="none">{townsReady ? 'Nothing listed matches. Try a bigger place nearby.' : 'Looking through smaller towns…'}</p>{/if}
       </div>
       <p class="credit">Made by Samuel Adeniyi</p>
     </div>
@@ -60,6 +65,15 @@
       <p class="lead">Here is how much electricity two or three panels could make in a year, counted in fridges. A full-size fridge uses about 400 kWh a year.</p>
       <ol>{#each six as { img, c } (c.id)}<li><button onclick={() => open(c)}><img src={file(`lights/${img}.jpg`)} alt="City lights around {c.name} at night, from space" width="480" height="480" loading="lazy" /><b>{c.name}</b><strong>{fridges(c.perKw)}</strong><small>{whole(c.perKw)} kWh a year</small><i style:width="{(c.perKw / six[0].c.perKw) * 100}%" style:background={css(heat(c.perKw))}></i></button></li>{/each}</ol>
       <p class="soft">Night pictures: NASA Black Marble, 2016. Each is about 75 miles (120 km) across. Figures are for one kilowatt of panels without shade. Seattle’s own utility says about 1,000 kWh is usual there, so its three fridges may really be two and a half.</p>
+    </section>
+
+    <section class="us" id="states">
+      <h2>Panels can save more in Massachusetts than in sunny Arizona</h2>
+      <p class="lead">Arizona’s panels make {Math.round((AZ.perKw / MA.perKw - 1) * 100)}% more electricity. But homes in Massachusetts pay {MA.cents.toFixed(0)}¢ for each kWh, and homes in Arizona pay {AZ.cents.toFixed(0)}¢. So each kilowatt of panels is worth up to ${whole(worth(MA))} a year in Massachusetts and ${whole(worth(AZ))} in Arizona.</p>
+      <label class="pick">See your state <select bind:value={code} onfocus={wake} onchange={wake}><option value="">Choose one</option>{#each states as s (s.code)}<option value={s.code}>{s.name}</option>{/each}</select></label>
+      {#if chosen}<div class="state"><h3>{chosen.name}</h3><State state={chosen} {townsReady} open={(p) => open(p)} /></div>{/if}
+      <details><summary>Compare every state</summary><table><thead><tr><th>State</th><th>kWh a year from 1 kW</th><th>Home price per kWh</th><th>Worth up to, a year</th></tr></thead><tbody>{#each ranked as s (s.code)}<tr><th>{s.name}</th><td>{whole(s.perKw)}</td><td>{s.cents.toFixed(1)}¢</td><td>${whole(worth(s))}</td></tr>{/each}</tbody></table></details>
+      <p class="soft">Worth assumes you use every kWh yourself. Many utilities pay less for what you send back, and this leaves out what panels cost, so treat it as a ceiling. Prices: <a href={PRICE_SOURCE}>US Energy Information Administration</a>, {PRICE_MONTH}, preliminary. One month can be higher or lower than the year.</p>
     </section>
 
     <section class="how">
@@ -87,7 +101,7 @@
         <table><thead><tr><th>City</th><th>Sunlight alone</th><th>Finished estimate</th></tr></thead><tbody>{#each parts as r (r.name)}<tr><th>{short(r.name)}</th><td>{signed(r.sunGap)}</td><td>{signed(r.gap)}</td></tr>{/each}</tbody></table>
       </div>
       <div class="two">
-        <div><h3>What it can’t tell you</h3><p>It can’t see trees, chimneys or mountains. NASA’s sunlight is averaged over an area about 60 miles (100 km) wide. Treat every result as a first estimate, not a quote.</p></div>
+        <div><h3>What it can’t tell you</h3><p>It can’t see trees, chimneys or mountains. NASA’s sunlight is averaged over an area about 60 miles (100 km) wide, so neighboring towns share one figure. Treat every result as a first estimate, not a quote.</p></div>
         <div><h3>What it still needs</h3><p>Real roofs. Agreeing with another calculator isn’t proof. If you have panels and know what they made last year, the Roofs tab will check them. I need 20 before I’ll say how accurate it is.</p></div>
       </div>
     </section>
@@ -122,7 +136,7 @@
     </section>
   </main>
 
-  <footer><p>Made by Samuel Adeniyi. The code was written with Claude, an AI made by Anthropic.</p><p>Independent student work. NASA and Google have not reviewed or endorsed it. Sunlight and pictures: NASA POWER, Blue Marble, Black Marble and GIBS. Cities: GeoNames. Borders: Natural Earth.</p></footer>
+  <footer><p>Made by Samuel Adeniyi. The code was written with Claude, an AI made by Anthropic.</p><p>Independent student work. NASA and Google have not reviewed or endorsed it. Sunlight and pictures: NASA POWER, Blue Marble, Black Marble and GIBS. Cities: GeoNames. Borders: Natural Earth. State electricity prices: US Energy Information Administration.</p></footer>
 </div>
 
 <style>
@@ -146,6 +160,7 @@
   .cities ol { list-style: none; padding: 0; margin: 34px 0 14px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; }
   .cities li button { display: grid; justify-items: start; width: 100%; background: none; border: 0; border-radius: 12px; padding: 0; color: var(--white); text-align: left; } .cities li button:hover img { outline: 2px solid var(--yellow); }
   .cities img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; background: #0b1020; margin-bottom: 12px; } .cities b { font: 600 1.05rem var(--head); }   .cities strong { font: 650 1.7rem/1.15 var(--head); letter-spacing: -0.03em; } .cities i { height: 8px; border-radius: 0 4px 4px 0; margin-top: 10px; }
+  .pick { max-width: 340px; margin: 26px 0 0; font-size: 1rem; } .state { margin-top: 28px; max-width: 900px; } .state h3 { font: 650 1.6rem var(--head); } .us details { max-width: 760px; margin-block: 18px; }
   .how { max-width: none !important; background: #0a1430; } .how > * { max-width: 1168px; margin-inline: auto; } .how h2 { max-width: 1168px; }
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-block: 30px 26px; }
   .gaps { position: relative; height: 162px; margin: 34px 0 46px; border-bottom: 1px solid var(--soft); } .gaps > * { position: absolute; }

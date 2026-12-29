@@ -16,8 +16,9 @@
   import { H as ROWS, loadRecord, recordAt, sunCell, W as COLS } from './lib/world';
   import { EXAMPLE, fromAverage, type Place, type Weather } from './lib/climate';
   import { like as sameAs, PANEL_KW, SLOPES } from './lib/everyday';
-  import { at, byId, byIso, cities, countries, countryAt, countryName, findPlaces, middle, shapes, shareIn, START, type Country } from './lib/geo';
+  import { at, byId, byIso, cities, countries, countryAt, countryName, findPlaces, loadTowns, middle, shapes, towns, shareIn, START, type City as Listed, type Country } from './lib/geo';
   import { Globe, type Pin } from './lib/globe';
+  import { PRICE_MONTH, stateOf } from './lib/states';
   import { FADE, money, YEARS } from './lib/money';
   import { LABELS, mix, RAMP, step, SUN_TOP } from './lib/scale';
   import { everyAngle, produce } from './lib/solar';
@@ -45,7 +46,10 @@
   const cash = $derived(money(out.annual, bill)), tips = $derived(advise(place.lat, weather, array, angles, bill));
   const sunDay = $derived(yearly(weather.sun)), country = $derived(byIso.get(place.iso));
   const avoided = $derived(country?.carbon != null ? (out.annual * country.carbon) / 1000 : null);
-  const found = $derived(findPlaces(query));
+  let townsReady = $state(towns.length > 0);
+  const found = $derived((void townsReady, findPlaces(query)));
+  const home = $derived(stateOf(place));
+  $effect(() => { if (home && !touched) price = +(home.cents / 100).toFixed(2); });
 
   let turn = 0;
   let recordReady: Promise<void> = Promise.resolve();
@@ -121,21 +125,25 @@
   };
   const borders = (x: CanvasRenderingContext2D, w: number) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, w / 2); x.strokeStyle = '#fff'; x.lineWidth = w / 2400; for (const p of outlines(w).values()) x.stroke(p); };
 
+  let spots: Listed[] = cities;
+  const dots = () => globe?.setDots(spots.map((c) => ({ lat: c.lat, lon: c.lon, name: c.name, people: c.people, small: c.id >= 100000, color: mix((c.perKw - CITY_LOW) / (CITY_HIGH - CITY_LOW)) })));
+  const small = () => loadTowns(file('towns.json'));
   onMount(() => {
+    void small().then((ok) => { if (ok) { townsReady = true; spots = [...cities, ...towns]; dots(); } });
     const resize = () => { wide = innerWidth; globe?.frameIn(...room()); };
     addEventListener('resize', resize);
     try {
       globe = new Globe(stage, labels, file, {
-        pick: (lat, lon, dot) => { if (dot >= 0) { void go(cities[dot]); return; } const c = countryAt(lat, lon); card = { lat, lon, name: c?.name ?? 'Open water', c: c?.c }; },
+        pick: (lat, lon, dot) => { if (dot >= 0) { void go(spots[dot]); return; } const c = countryAt(lat, lon); card = { lat, lon, name: c?.name ?? 'Open water', c: c?.c }; },
         hover: (h) => {
           if (!h) { tip = null; return; }
-          if (h.dot >= 0) { const o = cities[h.dot]; tip = { x: h.x, y: h.y, text: `${o.name}, ${countryName(o.iso)}: ${whole(o.perKw)} kWh a year from 1 kW` }; return; }
+          if (h.dot >= 0) { const o = spots[h.dot]; tip = { x: h.x, y: h.y, text: `${o.name}, ${countryName(o.iso)}: ${whole(o.perKw)} kWh a year from 1 kW` }; return; }
           const c = countryAt(h.lat, h.lon), v = c?.c && shareIn(c.c, year);
           const text = layer === 'sun' ? `${sunAt(h.lat, h.lon, month).toFixed(1)} kWh/m² a day${c ? `, ${c.name}` : ''}` : c ? (layer === 'photo' || layer === 'cities' ? c.name : v ? `${c.name}: ${v.value.toFixed(1)}% in ${v.year}` : `${c.name}: no figure for ${year}`) : '';
           tip = text ? { x: h.x, y: h.y, text } : null;
         },
       });
-      globe.setLines(borders); globe.setDots(cities.map((c) => ({ lat: c.lat, lon: c.lon, name: c.name, people: c.people, color: mix((c.perKw - CITY_LOW) / (CITY_HIGH - CITY_LOW)) }))); ready = true;
+      globe.setLines(borders); dots(); ready = true;
       if (import.meta.env.DEV || (window as any).SUNLEDGER_TEST) (window as any).globe = globe;
     } catch { noGlobe = true; }
     void loadClearSky(file('clearsky.png')).then(() => (clearReady = true), () => {});
@@ -166,6 +174,7 @@
 
   const tools = makeTools({
     roofs,
+    ready: small,
     weather: weatherFor,
     effects: {
       highlight: (iso) => { layer = 'share'; playing = false; year = 2025; lit = iso; const m = middle(iso.find((x) => shapes.some((f) => byId.get(f.id ?? '')?.iso === x)) ?? iso[0]); if (m) globe?.fly(m.lat, m.lon, 1); },
@@ -205,8 +214,8 @@
     <div class="title"><a class="name" href="#top" aria-label="Sunledger, home"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#5b8def" stroke-width="2.4" /><path d="M3 16a13 13 0 0 1 26 0z" fill="#ffe14d" /><path d="M3 16h26" stroke="#fff" stroke-width="2.4" /></svg>Sunledger</a>
       <p class="by">Made by Samuel Adeniyi</p></div>
     <div class="search">
-      <input type="search" autocomplete="off" aria-label="City, or latitude and longitude" placeholder="Search any city, or 47.61, -122.33" bind:value={query} onkeydown={(e) => { if (e.key === 'Enter' && found[0]) void go(found[0]); }} />
-      {#if found.length}<ul>{#each found as p, i (i)}<li><button onclick={() => go(p)}>{p.name}, {p.region && p.region !== p.name ? `${p.region}, ` : ''}{countryName(p.iso)}</button></li>{/each}</ul>{:else if query.trim().length > 2}<p>No city of 50,000 or more matches. Try a bigger one nearby, or coordinates.</p>{/if}
+      <input type="search" autocomplete="off" aria-label="City, or latitude and longitude" placeholder="City or US town, or 47.61, -122.33" bind:value={query} onkeydown={(e) => { if (e.key === 'Enter' && found[0]) void go(found[0]); }} />
+      {#if found.length}<ul>{#each found as p, i (i)}<li><button onclick={() => go(p)}>{p.name}, {p.region && p.region !== p.name ? `${p.region}, ` : ''}{countryName(p.iso)}</button></li>{/each}</ul>{:else if query.trim().length > 2}<p>Nothing listed matches. Try a bigger place nearby, or coordinates.</p>{/if}
     </div>
     {#if !askOpen}<button class="askit" onclick={() => (askOpen = true)}>Ask a question</button>{/if}
   </header>
@@ -224,7 +233,7 @@
   {#if !noGlobe}<section class="time" aria-label="Map layer and time" bind:offsetHeight={timeHigh}>
     <div class="layers" role="group" aria-label="Layer">{#each [['cities', 'Cities'], ['share', 'Solar share'], ['sun', 'Sunlight'], ['photo', 'Satellite']] as [id, name] (id)}<button aria-pressed={layer === id} onclick={() => setLayer(id as Layer)}>{name}</button>{/each}</div>
     {#if layer === 'photo'}<p class="caption">Day and night as they are right now. City lights are from an older NASA composite.</p>
-    {:else if layer === 'cities'}<p class="caption">{whole(cities.length)} cities. Pick one, or search.</p><div class="legend"><i class="bar" style:background="linear-gradient(90deg, {RAMP.join(',')})"></i><span>{CITY_LOW} to {whole(CITY_HIGH)} kWh a year from each kW of panels</span></div>
+    {:else if layer === 'cities'}<p class="caption">{whole(cities.length)} cities, and smaller US towns close up. Pick one, or search.</p><div class="legend"><i class="bar" style:background="linear-gradient(90deg, {RAMP.join(',')})"></i><span>{CITY_LOW} to {whole(CITY_HIGH)} kWh a year from each kW of panels</span></div>
     {:else}
       <div class="play"><button class="icon go" aria-label={playing ? 'Pause' : 'Play'} onclick={() => { if (!playing && layer === 'share' && year === 2025) year = 2000; playing = !playing; lit = []; }}>{playing ? '❚❚' : '▶'}</button>
         <output aria-live="off">{layer === 'sun' ? MONTH[month].slice(0, 3) : year}</output>
@@ -240,7 +249,7 @@
     <div class="tabs" role="group" aria-label="Panel">{#each TABS as [id, name] (id)}<button aria-pressed={tab === id} onclick={() => (tab = id)}>{name}</button>{/each}</div>
     <div class="body">
       {#if tab === 'city'}
-        {#key clearReady}<City {place} {weather} perKw={ideal} bundled={weather !== EXAMPLE.weather && weather.kind === 'measured'} online={!inClaude} go={(p) => void go(p)} size={() => (tab = 'array')} />{/key}
+        {#key clearReady}<City {place} {weather} perKw={ideal} bundled={weather !== EXAMPLE.weather && weather.kind === 'measured'} online={!inClaude} go={(p) => void go(p)} size={() => (tab = 'array')} {townsReady} />{/key}
       {:else if tab === 'array'}
         <p role="status" class="status">{#if busy}Loading NASA’s sunlight record…{:else}<b>{place.name}, {countryName(place.iso)}</b>{weather === EXAMPLE.weather ? ' (example)' : ''}{/if}</p>
         {#if failed}<div class="failed" role="alert"><p>{failed.why} The figures below are still for {place.name}. Reload the page, or enter a yearly average for {failed.place.name.split(',')[0]}.</p>
@@ -262,7 +271,7 @@
       {:else if tab === 'money'}
         <h2>What could it save?</h2>
         <form class="grid" oninput={() => (touched = true)} onsubmit={(e) => e.preventDefault()}>
-          <p class="wide soft">{touched ? 'Use one currency throughout.' : 'These are only examples. Your electricity bill has the real numbers. Any currency works.'}</p>
+          <p class="wide soft">{touched ? 'Use one currency throughout.' : home ? `Your price is set to the average for homes in ${home.name}, ${PRICE_MONTH}. The rest are only examples. Your electricity bill has the real numbers.` : 'These are only examples. Your electricity bill has the real numbers. Any currency works.'}</p>
           <label>Your yearly use, kWh <input type="number" min="0" step="100" bind:value={use} /></label><label>Solar you use right away, % <input type="number" min="0" max="100" step="5" bind:value={self} /></label>
           <label>You pay, per kWh <input type="number" min="0" step="0.01" bind:value={price} /></label><label>You’re paid for extra, per kWh <input type="number" min="0" step="0.01" bind:value={sell} /></label>
           <label class="wide">Cost of the whole system <input type="number" min="0" step="500" bind:value={cost} /></label></form>
@@ -288,7 +297,7 @@
         <p>The clear-sky outline on the City tab is calculated from haze and elevation maps. Sunlight, estimates and city colours all use NASA’s record, which includes cloud.</p>
         <p>AI never does the arithmetic. In the version on claude.ai, Claude reads questions and calls the same tested calculator you see here.</p>
         <h2>Who made it</h2><p>Made by Samuel Adeniyi, a high school student. The code was written with Claude, made by Anthropic. This is independent work. NASA and Google have not reviewed or endorsed it.</p>
-        <p class="soft">Earth images: NASA Blue Marble and Black Marble. Borders: Natural Earth. Cities: GeoNames. Close-ups: NASA GIBS.</p>
+        <p class="soft">Earth images: NASA Blue Marble and Black Marble. Borders: Natural Earth. Cities and towns: GeoNames. State electricity prices: US Energy Information Administration. Close-ups: NASA GIBS.</p>
       {/if}
     </div>
     {/if}

@@ -70,7 +70,7 @@ print("CITIES", len(rows), sum(r[4] >= 100000 for r in rows), rows[:2], [r for r
 towns = []
 with zipfile.ZipFile(io.BytesIO(get("cities500.zip").content)) as z:
     for x in csv.reader(io.TextIOWrapper(z.open("cities500.txt"), "utf8"), delimiter="\t", quoting=csv.QUOTE_NONE):
-        if x[8] == "US" and 500 <= int(x[14]) < 50000 and x[7] not in ("PPLX", "PPLH", "PPLQ", "PPLW", "PPLCH") and f"US.{x[10]}" in areas:
+        if x[8] == "US" and 500 <= int(x[14]) < 50000 and x[7] not in ("PPLX", "PPLH", "PPLQ", "PPLW", "PPLCH") and f"US.{x[10]}" in areas and "(historical)" not in x[1] and "Mobile Home" not in x[1]:
             towns.append([x[1], x[10], round(float(x[4]), 2), round(float(x[5]), 2), int(x[14]), int(x[16]), x[17]])
 towns.sort(key=lambda r: -r[4])
 near = T.sel(lat=xr.DataArray([r[2] for r in towns], dims="c"), lon=xr.DataArray([r[3] for r in towns], dims="c"), method="nearest").mean(T.dims[0]).values

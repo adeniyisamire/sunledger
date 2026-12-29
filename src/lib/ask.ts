@@ -11,7 +11,7 @@ import { ENOUGH, summary, type Roof } from './roofs';
 import { everyAngle, produce } from './solar';
 
 export interface Effects { highlight: (iso: string[]) => void; visit: (p: Place, w: Weather, kw: number, tilt: number, facing: number) => void; cities: (list: City[]) => void }
-export interface World { roofs?: Roof[]; weather: (p: Place, sunPerDay?: number) => Promise<Weather>; effects: Effects }
+export interface World { roofs?: Roof[]; ready?: () => Promise<unknown>; weather: (p: Place, sunPerDay?: number) => Promise<Weather>; effects: Effects }
 export interface Tool { name: string; description: string; inputSchema: object; execute: (input: any) => Promise<any> }
 export interface Answer { text: string; used: string[]; ai: boolean }
 
@@ -46,12 +46,13 @@ const row = (c: Country) => ({ name: c.name, year: c.year, solar_share_percent: 
 
 function place(name: string): Place {
   const p = findPlaces(name.replace(/,\s*(usa|us|united states of america)$/i, ', united states'))[0] ?? findPlaces(name.split(',')[0])[0];
-  if (!p) throw new Error(`No city of 50,000 or more is called “${name}”. Try a larger city nearby, or latitude and longitude such as "47.6, -122.0".`);
+  if (!p) throw new Error(`No listed place is called “${name}”. Try a larger one nearby, or latitude and longitude such as "47.6, -122.0".`);
   return p;
 }
 
 export function makeTools(world: World): Tool[] {
   const estimate = async (i: any) => {
+    await world.ready?.();
     const p = place(String(i.place ?? '')), w = await world.weather(p, typeof i.sun_per_day === 'number' ? i.sun_per_day : undefined);
     const best = everyAngle(p.lat, w).best, tilt = i.tilt ?? best.tilt, facing = i.facing ?? best.facing, losses = (i.losses_percent ?? 14) / 100;
     let kw = Number(i.kw) || 5;

@@ -7,6 +7,8 @@
 | Monthly sunlight on flat ground and air temperature | [NASA POWER](https://power.larc.nasa.gov) version 10 climatology, 2001 to 2025, bundled as `public/nasa.png` by `scripts/nasa.py` | Satellite observations processed by NASA's models |
 | Solar share, solar per person, grid carbon by country | [Our World in Data energy dataset](https://github.com/owid/energy-data), from Ember and the Energy Institute, fetched 23 December 2026 | National statistics and estimates |
 | Cities of 50,000 people or more, with region, time zone and height | GeoNames (CC BY 4.0) | |
+| US places of 500 to 50,000 people | GeoNames (CC BY 4.0) | |
+| Home electricity price by state, October 2026 | [US Energy Information Administration](https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=epmt_5_6_a), Electric Power Monthly, Table 5.6.A | Preliminary survey estimates |
 | Close-up pictures | [NASA GIBS](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api): Blue Marble and Black Marble 2016 | Satellite pictures |
 | Haze and elevation for the clear-sky layer | Maps bundled with pvlib (Linke turbidity from SoDa) | |
 | Earth images | NASA Blue Marble and night lights, from the `three-globe` package | |
@@ -36,6 +38,12 @@ Money uses level prices and 0.5% less output each year for 25 years, with no int
 NASA's temperatures are finer, at about half a degree. Averaged to one degree they were up to 4.6°C off, at Quito. So each city carries its own correction. A point clicked away from a listed city has none, which can move an estimate by about 2% in mountains.
 
 Each city's yearly figure is for one kilowatt at its best fixed angle, with 14% losses, from the same model (`scripts/citysun.ts`). A test checks that they agree.
+
+## Small towns and states
+
+`public/towns.json` lists 19,993 US places. Adding them makes a town easier to find. It does not make the sunlight finer: NASA's figure still covers a one-degree square, about 60 miles, so towns close together share it. Small differences between them come from latitude and temperature.
+
+A state's yearly figure is the average over its listed places, weighted by people. "Worth up to" multiplies that by the state's average home price for one month. It assumes the home uses every kWh itself. It ignores the cost of the panels, and any lower rate a utility pays for power sent back, so it is a ceiling and not a forecast.
 
 ## Clear-sky layer
 

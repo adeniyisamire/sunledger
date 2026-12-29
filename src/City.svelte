@@ -8,8 +8,10 @@
   import { against, nearby } from './lib/local';
   import { like as sameAs, panelsFor, standing, US_HOME } from './lib/everyday';
   import { degrees, distance, height, setUnits, units } from './lib/units.svelte';
+  import State from './State.svelte';
+  import { stateOf } from './lib/states';
   import { recordAt } from './lib/world';
-  let { place, weather, perKw, bundled, online, go, size }: { place: Place; weather: Weather; perKw: number; bundled: boolean; online: boolean; go: (p: Place) => void; size: () => void } = $props();
+  let { place, weather, perKw, bundled, online, go, size, townsReady = false }: { place: Place; weather: Weather; perKw: number; bundled: boolean; online: boolean; go: (p: Place) => void; size: () => void; townsReady?: boolean } = $props();
 
   let now = $state(new Date()), broken = $state(''), waiting = $state(false), tries = 0, timer: ReturnType<typeof setTimeout> | undefined;
   $effect(() => { void shot; tries = 0; waiting = false; return () => clearTimeout(timer); });
@@ -20,7 +22,7 @@
   const day = $derived(daylight(place.lat, place.lon, now)), zone = $derived(place.zone);
   const sun = $derived(weather.sun), clear = $derived(clearSky(place.lat, place.lon)), top = $derived(Math.max(...sun, ...(clear ?? [0])) * 1.02);
   const cloud = $derived(recordAt(place.lat, place.lon)?.cloud), high = $derived(sun.indexOf(Math.max(...sun))), low = $derived(sun.indexOf(Math.min(...sun)));
-  const lost = $derived(clear ? Math.max(0, 1 - yearly(sun) / yearly(clear)) : null), rank = $derived(beats(perKw)), like = $derived(bundled ? twin(place, sun) : null), close = $derived(near(place));
+  const lost = $derived(clear ? Math.max(0, 1 - yearly(sun) / yearly(clear)) : null), rank = $derived(beats(perKw)), like = $derived(bundled ? twin(place, sun) : null), close = $derived((void townsReady, near(place))), home = $derived(stateOf(place));
   const shot = $derived(picture(LIGHTS, around(place.lat, place.lon, 0.7), 720, 720)), span = (h: number) => `${Math.floor(h)} h ${Math.round((h % 1) * 60)} min`;
   const plain = $derived(/^\d/.test(place.name)), place1 = $derived(plain ? place.name : place.name.split(',')[0]);
   const local = $derived(nearby(place.lat, place.lon)), off = $derived(local ? against(perKw, local) : 0);
@@ -69,8 +71,9 @@
   <tr><th>Position</th><td>{Math.abs(place.lat).toFixed(2)}°{place.lat >= 0 ? 'N' : 'S'}, {Math.abs(place.lon).toFixed(2)}°{place.lon >= 0 ? 'E' : 'W'}</td></tr>
 </tbody></table>
 {#if close.length}<h3>Go to a city nearby</h3><div class="row chips">{#each close as c (c.city.id)}<button class="ghost" onclick={() => go(c.city)}>{c.city.name} <small>{distance(c.km)}</small></button>{/each}</div>{/if}
+{#if home}<h2>{home.name}, town by town</h2><State state={home} {townsReady} open={(p) => go(p)} />{/if}
 <p class="units"><button class="ghost" onclick={() => setUnits(units.kind === 'us' ? 'metric' : 'us')}>{units.kind === 'us' ? 'Show °C and kilometers' : 'Show °F and miles'}</button></p>
-<p class="soft end">Sunlight, cloud and temperature are NASA averages for 2001 to 2025. The sunlight is worked out from satellites over an area about {distance(100)} wide, not measured in the city itself. People and height are from GeoNames. Counts of people can be old, and may cover the city or its wider area.</p>
+<p class="soft end">Sunlight, cloud and temperature are NASA averages for 2001 to 2025. The sunlight is worked out from satellites over an area about {distance(100)} wide, not measured in the city itself. People and height are from GeoNames. Counts of people can be old, and may cover the city or its wider area. Places close together share one sunlight figure.</p>
 
 <style>
   h1 { font: 650 2.1rem/1.05 var(--head); letter-spacing: -0.03em; }

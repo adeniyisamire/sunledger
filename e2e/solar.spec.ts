@@ -216,6 +216,33 @@ test('adapts to phones, tablets and laptops, and survives empty boxes', async ({
   for (const w of [360, 768, 1280]) { await page.setViewportSize({ width: w, height: 800 }); await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: `website at ${w}` }).toBeLessThanOrEqual(w); }
 });
 
+test('finds small towns, and compares states', async ({ page }) => {
+  await page.route(/^https:/, (r) => r.abort());
+  await page.goto('/');
+  await page.getByLabel('Find a city').fill('forks, wa');
+  await page.getByRole('button', { name: 'Forks, Washington, United States' }).click();
+  await expect(page.locator('.body h1')).toHaveText('Forks');
+  await expect(page.locator('.body')).toContainText('Washington, town by town');
+  await page.getByLabel('Find a place in Washington').fill('leaven');
+  await page.locator('.body').getByRole('button', { name: /^Leavenworth/ }).click();
+  await expect(page.locator('.body h1')).toHaveText('Leavenworth');
+  await tab(page, 'Savings');
+  await expect(page.getByLabel('You pay, per kWh')).toHaveValue('0.15');
+  await expect(page.locator('.body')).toContainText('average for homes in Washington');
+  await page.goto('/#top');
+  await page.getByLabel('See your state').selectOption({ label: 'Vermont' });
+  await expect(page.locator('.state')).toContainText('113 places, largest first');
+  await page.getByText('Compare every state').click();
+  await expect(page.locator('.us details tbody tr')).toHaveCount(51);
+});
+
+test('still finds the larger cities when the town list does not load', async ({ page }) => {
+  await page.route(/towns\.json/, (r) => r.abort());
+  await page.goto('/');
+  await page.getByLabel('Find a city').fill('phoenix');
+  await expect(page.getByRole('button', { name: 'Phoenix, Arizona, United States' })).toBeVisible();
+});
+
 test('no map button covers another, on any layer or screen width', async ({ page }) => {
   test.setTimeout(180_000);
   await open(page);

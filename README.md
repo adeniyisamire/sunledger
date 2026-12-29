@@ -2,15 +2,17 @@
 
 **Made by Samuel Adeniyi** · [Open the website](https://adeniyisamire.github.io/sunledger/)
 
-What could the sun do for your city? A globe of 11,592 cities. Search one and fly down to its lights, see its sunlight through the year, and estimate what solar panels would make there.
+What could the sun do for your city? A globe of 31,585 places, with small towns in every US state. Search one and fly down to its lights, see its sunlight through the year, and estimate what solar panels would make there.
 
 ![The front page: a globe of cities coloured by what panels could make in each](docs/site.png)
 
-**Status:** version 0.6.1. First made public on December 24, 2026. Nobody outside the project has tested it yet.
+**Status:** version 0.7. First made public on December 24, 2026. Nobody outside the project has tested it yet.
 
 ## What it does
 
 - **Every city of 50,000 people or more**, as a point of light coloured by what one kilowatt of panels could make there in a year. Click one or search for it.
+- **Small towns in every US state:** 19,993 places of 500 to 50,000 people, in search, on the globe close up, and listed state by state.
+- **What it’s worth where you live:** each state’s output beside its average home electricity price, from the US Energy Information Administration.
 - **Close up:** the globe flies down to the city and loads NASA's pictures of the land and its night lights.
 - **City facts:** sunlight by month beside a cloudless sky, rank among all cities, a city abroad with a similar year of sun, local time, sunrise and sunset, weather, people and neighbours.
 - **Real sunlight, bundled:** NASA POWER's monthly averages for the whole planet, 2001 to 2025, come with the site, so looking up a city needs no request to a data service. [Privacy](#privacy) says what does leave the browser.
@@ -76,7 +78,7 @@ npm run dev
 | `npm run checked` | Recomputes the city comparison shown on the website |
 | `npm run build` | Type-check and build a static site in `dist/` |
 
-To refresh NASA's record and the city list, run the **NASA record** workflow, then `npx tsx scripts/citysun.ts`. Other data is in `scripts/` and `validation/reference.py`.
+To refresh NASA's record and the lists of cities and towns, run the **NASA record** workflow, then `npx tsx scripts/citysun.ts`. State prices are typed into `scripts/prices.json` from [EIA's table](https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=epmt_5_6_a). Other data is in `scripts/` and `validation/reference.py`.
 
 ## Privacy
 
