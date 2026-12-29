@@ -14,5 +14,49 @@
  "Berlin": {
   "flat": 2.854,
   "weather": "NSRDB PSM V4 Meteosat Prime Meridian tmy-2022 1.0.0"
+ },
+ "Portland, Oregon": {
+  "flat": 3.617,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "San Francisco": {
+  "flat": 4.918,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Phoenix": {
+  "flat": 5.797,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Denver": {
+  "flat": 4.884,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Minneapolis": {
+  "flat": 3.947,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Miami": {
+  "flat": 5.208,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "New York": {
+  "flat": 3.964,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Vancouver": {
+  "flat": 3.292,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Spokane": {
+  "flat": 3.852,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Boston": {
+  "flat": 4.071,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Chicago": {
+  "flat": 3.968,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
  }
 }
