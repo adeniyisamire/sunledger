@@ -216,6 +216,82 @@ test('adapts to phones, tablets and laptops, and survives empty boxes', async ({
   for (const w of [360, 768, 1280]) { await page.setViewportSize({ width: w, height: 800 }); await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: `website at ${w}` }).toBeLessThanOrEqual(w); }
 });
 
+test('finds small towns, and compares states', async ({ page }) => {
+  await page.route(/^https:/, (r) => r.abort());
+  await page.goto('/');
+  await page.getByLabel('Find a city').fill('forks, wa');
+  await page.getByRole('button', { name: 'Forks, Washington, United States' }).click();
+  await expect(page.locator('.body h1')).toHaveText('Forks');
+  await expect(page.locator('.body')).toContainText('Washington, town by town');
+  await page.getByLabel('Find a place in Washington').fill('leaven');
+  await page.locator('.body').getByRole('button', { name: /^Leavenworth/ }).click();
+  await expect(page.locator('.body h1')).toHaveText('Leavenworth');
+  await tab(page, 'Savings');
+  await expect(page.getByLabel('You pay, per kWh')).toHaveValue('0.15');
+  await expect(page.locator('.body')).toContainText('average for homes in Washington');
+  await page.goto('/#top');
+  await page.getByLabel('See your state').selectOption({ label: 'Vermont' });
+  await expect(page.locator('.state')).toContainText('113 places, largest first');
+  await page.getByText('Compare every state').click();
+  await expect(page.locator('.us details tbody tr')).toHaveCount(51);
+});
+
+test('still finds the larger cities when the town list does not load', async ({ page }) => {
+  await page.route(/towns\.json/, (r) => r.abort());
+  await page.goto('/');
+  await page.getByLabel('Find a city').fill('phoenix');
+  await expect(page.getByRole('button', { name: 'Phoenix, Arizona, United States' })).toBeVisible();
+});
+
+test('no map button covers another, on any layer or screen width', async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page);
+  for (const w of [360, 768, 920, 1239, 1280, 1440]) {
+    await page.setViewportSize({ width: w, height: 800 });
+    for (const layer of ['Cities', 'Solar share', 'Sunlight', 'Satellite']) {
+      await tab(page, layer);
+      const hits = () => page.evaluate(() => {
+        const box = (e: Element) => e.getBoundingClientRect(), all = [...document.querySelectorAll('.layers button, .time .icon, .zoom button, .askpanel')].filter((e) => box(e).width);
+        const bad = all.filter((e) => e.matches('.layers button') && e.scrollWidth > e.clientWidth + 1).map((e) => `${e.textContent} is cut off`);
+        const time = document.querySelector('.time')!;
+        for (const e of document.querySelectorAll('.zoom, .askpanel')) { const a = box(e), b = box(time); if (a.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push(`${e.className} touches the map box`); }
+        for (const [i, e] of all.entries()) for (const f of all.slice(i + 1)) { const a = box(e), b = box(f); if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push(`${e.textContent} covers ${f.textContent}`); }
+        return bad;
+      });
+      // The page measures the map box, then moves the rest a frame later.
+      await expect.poll(hits, { message: `${layer} at ${w}`, timeout: 5000 }).toEqual([]);
+    }
+  }
+});
+
+test('a browser that can’t draw the globe gets a still picture and a message it can read', async ({ page }) => {
+  await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext as any; (HTMLCanvasElement.prototype as any).getContext = function (kind: string, ...rest: unknown[]) { return kind.startsWith('webgl') ? null : get.call(this, kind, ...rest); }; });
+  await page.route(/^https:/, (r) => r.abort());
+  await page.goto('/');
+  await expect(page.locator('.hero')).toContainText('This is a still picture');
+  await expect.poll(() => page.locator('.hero .still').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(500);
+  for (const w of [390, 1000, 1280]) {
+    await page.setViewportSize({ width: w, height: 800 });
+    await page.goto('/#globe'); await page.reload();
+    const words = page.locator('.noglobe');
+    await expect(words).toBeVisible();
+    // Nothing may lie on top of the message.
+    expect(await words.evaluate((e) => { const b = e.getBoundingClientRect(); return [0.05, 0.5, 0.95].every((k) => { const top = document.elementFromPoint(b.left + b.width * k, b.top + b.height / 2); return !!top && (top === e || !top.closest('.panel, .time')); }); }), `message at ${w}`).toBe(true);
+  }
+  await page.getByLabel('City, or latitude').fill('lagos'); await page.keyboard.press('Enter');
+  await expect(page.locator('.body h1')).toHaveText('Lagos');
+});
+
+test('asks again when NASA drops a picture', async ({ page }) => {
+  let up = false;
+  const jpg = await (await page.request.get('/lights/seattle.jpg')).body();
+  await page.route(/^https:/, (r) => (up && r.request().url().includes('WIDTH=720') ? r.fulfill({ body: jpg, contentType: 'image/jpeg' }) : r.abort()));
+  await page.goto('/#globe');
+  await expect(page.locator('figure .wait')).toBeVisible();
+  up = true;
+  await expect.poll(() => page.locator('figure img').evaluate((i: HTMLImageElement) => i.naturalWidth), { timeout: 15000 }).toBeGreaterThan(300);
+});
+
 test('@live NASA’s close-up pictures load in a real browser', async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => ((window as any).SUNLEDGER_TEST = true));

@@ -1,23 +1,25 @@
 # Sunledger
 
-**Made by Samuel Adeniyi**
+**Made by Samuel Adeniyi** · [Open the website](https://adeniyisamire.github.io/sunledger/)
 
-What could the sun do for your city? A globe of 11,592 cities. Search one and fly down to its lights, see its sunlight through the year, and estimate what solar panels would make there.
+What could the sun do for your city? A globe of 31,585 places, with small towns in every US state. Search one and fly down to its lights, see its sunlight through the year, and estimate what solar panels would make there.
 
 ![The front page: a globe of cities coloured by what panels could make in each](docs/site.png)
 
-**Status:** version 0.6. First made public on December 24, 2026. Nobody outside the project has tested it yet.
+**Status:** version 0.7. First made public on December 24, 2026. Nobody outside the project has tested it yet.
 
 ## What it does
 
 - **Every city of 50,000 people or more**, as a point of light coloured by what one kilowatt of panels could make there in a year. Click one or search for it.
+- **Small towns in every US state:** 19,993 places of 500 to 50,000 people, in search, on the globe close up, and listed state by state.
+- **What it’s worth where you live:** each state’s output beside its average home electricity price, from the US Energy Information Administration.
 - **Close up:** the globe flies down to the city and loads NASA's pictures of the land and its night lights.
 - **City facts:** sunlight by month beside a cloudless sky, rank among all cities, a city abroad with a similar year of sun, local time, sunrise and sunset, weather, people and neighbours.
 - **Real sunlight, bundled:** NASA POWER's monthly averages for the whole planet, 2001 to 2025, come with the site, so looking up a city needs no request to a data service. [Privacy](#privacy) says what does leave the browser.
 - **25 years of change:** solar's share of each country's electricity from 2000 to 2025, played like a film.
 - **Ask:** "What are the best cities for solar panels?", "Compare India and China", "What size covers 9,000 kWh in Seattle?" The answer lights up the globe.
 - **Every direction at once:** a dial shows how well each slope and compass bearing would do.
-- **Money and emissions:** each line says whether it was recorded, estimated or entered by you.
+- **Money and emissions:** each line says whether it came from satellites, was estimated, or was entered by you.
 - **Adapts** to phones, tablets and large screens. It works without the globe if a browser can't draw it.
 
 ![Seattle close up, with NASA's night lights and the facts panel](docs/city.jpg)
@@ -50,11 +52,11 @@ AI never does the arithmetic. Language models make mistakes with numbers, and th
 
 | Compared with | Result |
 |---|---|
-| [PVWatts](https://pvwatts.nrel.gov), the US government's calculator, in 25 cities on five continents | Within 7% in 22. **11% high in Sammamish**, near Seattle, and in Nairobi. 9% high in London |
+| [PVWatts](https://pvwatts.nlr.gov), the US government's calculator, in 25 cities on five continents | Within 7% in 22. **11% high in Sammamish**, near Seattle, and in Nairobi. 9% high in London |
 | A detailed hourly simulation at two US sites, eight directions each | Within 3.4% over a year. Single months up to 29% out |
 | Meters on real roofs | Not done. 20 readings are needed |
 
-In Sammamish, about half of the gap comes from NASA's sunlight record. The cause of the rest is not known. The app says so near Seattle and shows the local utility's lower figure. PVWatts had no answer for São Paulo, so nowhere in South America has been compared. [METHOD.md](METHOD.md) has every city and how to repeat the check.
+Sunlight on flat ground was also compared by itself, before any panel is involved. In Nairobi and London most of the gap is already there. In Sammamish about half is, and the cause of the rest is not known. The app says so near Seattle and shows the local utility's lower figure. PVWatts had no answer for São Paulo, so nowhere in South America has been compared. [METHOD.md](METHOD.md) has every city and how to repeat the check.
 
 Sunledger cannot see shade. NASA's sunlight is an average over about 100 km, and the clear-sky outline is calculated, not observed. Close-up pictures load from NASA's image service, which can see which area was asked for. Treat results as first estimates, not quotes or financial advice.
 
@@ -76,7 +78,7 @@ npm run dev
 | `npm run checked` | Recomputes the city comparison shown on the website |
 | `npm run build` | Type-check and build a static site in `dist/` |
 
-To refresh NASA's record and the city list, run the **NASA record** workflow, then `npx tsx scripts/citysun.ts`. Other data is in `scripts/` and `validation/reference.py`.
+To refresh NASA's record and the lists of cities and towns, run the **NASA record** workflow, then `npx tsx scripts/citysun.ts`. State prices are typed into `scripts/prices.json` from [EIA's table](https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=epmt_5_6_a). Other data is in `scripts/` and `validation/reference.py`.
 
 ## Privacy
 

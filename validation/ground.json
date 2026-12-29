@@ -1,0 +1,102 @@
+{
+ "Nairobi": {
+  "flat": 5.29,
+  "weather": "NSRDB PSM V4 Meteosat Prime Meridian tmy-2022 1.0.0"
+ },
+ "Sammamish, Washington": {
+  "flat": 3.212,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "London": {
+  "flat": 2.733,
+  "weather": "NSRDB PSM V4 Meteosat Prime Meridian tmy-2022 1.0.0"
+ },
+ "Berlin": {
+  "flat": 2.854,
+  "weather": "NSRDB PSM V4 Meteosat Prime Meridian tmy-2022 1.0.0"
+ },
+ "Portland, Oregon": {
+  "flat": 3.617,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "San Francisco": {
+  "flat": 4.918,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Phoenix": {
+  "flat": 5.797,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Denver": {
+  "flat": 4.884,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Minneapolis": {
+  "flat": 3.947,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Miami": {
+  "flat": 5.208,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "New York": {
+  "flat": 3.964,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Vancouver": {
+  "flat": 3.292,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Spokane": {
+  "flat": 3.852,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Boston": {
+  "flat": 4.071,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Chicago": {
+  "flat": 3.968,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Houston": {
+  "flat": 4.794,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Atlanta": {
+  "flat": 4.615,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Salt Lake City": {
+  "flat": 4.716,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Los Angeles": {
+  "flat": 5.402,
+  "weather": "NSRDB PSM V3 GOES tmy-2020 3.2.0"
+ },
+ "Madrid": {
+  "flat": 4.734,
+  "weather": "NSRDB PSM V4 Meteosat Prime Meridian tmy-2022 1.0.0"
+ },
+ "Ile-Ife, Nigeria": {
+  "flat": 4.831,
+  "weather": "NSRDB PSM V4 Meteosat Prime Meridian tmy-2022 1.0.0"
+ },
+ "Cape Town": {
+  "flat": 5.292,
+  "weather": "NSRDB PSM V4 Meteosat Prime Meridian tmy-2022 1.0.0"
+ },
+ "Delhi": {
+  "flat": 5.048,
+  "weather": "NSRDB SUNY METEOSAT IODC tmy"
+ },
+ "Tokyo": {
+  "flat": 4.007,
+  "weather": "NSRDB PSM V3 Himawari tmy-2020 3.2.0"
+ },
+ "Sydney": {
+  "flat": 4.767,
+  "weather": "NSRDB PSM V3 Himawari tmy-2020 3.2.0"
+ }
+}

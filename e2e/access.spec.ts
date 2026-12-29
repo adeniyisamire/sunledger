@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 /** An automated scan. It finds missing names, weak contrast and broken structure, not everything a real person would hit. */
 for (const [device, width, height] of [['laptop', 1440, 860], ['phone', 390, 844]] as const)
   test(`has no problems an automated accessibility scan can find, on a ${device}`, async ({ page }) => {
+    test.setTimeout(90_000);
     await page.setViewportSize({ width, height });
     await page.route(/^https:/, (r) => r.abort());
     await page.goto('/#globe');

@@ -1,5 +1,5 @@
 /** What makes one city different from another: its light, its days, and how it ranks. */
-import { cities, type City } from './geo';
+import { cities, towns, type City } from './geo';
 import { overhead } from './globe';
 import { recordAt } from './world';
 
@@ -25,7 +25,7 @@ export function beats(perKw: number): number {
 const apart = (a: { lat: number; lon: number }, b: { lat: number; lon: number }): number => 6371 * Math.acos(Math.min(1, Math.sin(a.lat * RAD) * Math.sin(b.lat * RAD) + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.cos((a.lon - b.lon) * RAD)));
 /** Other cities close by, larger ones preferred. */
 export function near(p: { lat: number; lon: number }, count = 4): { city: City; km: number }[] {
-  return cities.map((city) => ({ city, km: apart(p, city) })).filter((x) => x.km > 15 && x.km < 600).sort((a, b) => a.km / Math.log10(a.city.people) ** 3 - b.km / Math.log10(b.city.people) ** 3).slice(0, count).sort((a, b) => a.km - b.km);
+  return [...cities, ...towns].map((city) => ({ city, km: apart(p, city) })).filter((x) => x.km > 15 && x.km < 600).sort((a, b) => a.km / Math.log10(a.city.people) ** 3 - b.km / Math.log10(b.city.people) ** 3).slice(0, count).sort((a, b) => a.km - b.km);
 }
 /** The large city in another country whose twelve months of sunlight are most alike. */
 export function twin(p: { iso: string }, sun: number[]): { city: City; gap: number } | null {

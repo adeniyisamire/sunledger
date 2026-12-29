@@ -7,12 +7,14 @@
 | Monthly sunlight on flat ground and air temperature | [NASA POWER](https://power.larc.nasa.gov) version 10 climatology, 2001 to 2025, bundled as `public/nasa.png` by `scripts/nasa.py` | Satellite observations processed by NASA's models |
 | Solar share, solar per person, grid carbon by country | [Our World in Data energy dataset](https://github.com/owid/energy-data), from Ember and the Energy Institute, fetched 23 December 2026 | National statistics and estimates |
 | Cities of 50,000 people or more, with region, time zone and height | GeoNames (CC BY 4.0) | |
+| US places of 500 to 50,000 people | GeoNames (CC BY 4.0) | |
+| Home electricity price by state, October 2026 | [US Energy Information Administration](https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=epmt_5_6_a), Electric Power Monthly, Table 5.6.A | Preliminary survey estimates |
 | Close-up pictures | [NASA GIBS](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api): Blue Marble and Black Marble 2016 | Satellite pictures |
 | Haze and elevation for the clear-sky layer | Maps bundled with pvlib (Linke turbidity from SoDa) | |
 | Earth images | NASA Blue Marble and night lights, from the `three-globe` package | |
 | Country outlines | Natural Earth, through `world-atlas` | |
 
-"Recorded" in the app means the figure comes from one of these. It does not mean someone measured it at the reader's address.
+"Satellite" in the app marks sunlight from NASA POWER. It is an estimate NASA works out from satellites over a grid square, not a measurement at the reader's address. NASA compares it with ground stations to learn how far off it can be.
 
 ## Model
 
@@ -36,6 +38,12 @@ Money uses level prices and 0.5% less output each year for 25 years, with no int
 NASA's temperatures are finer, at about half a degree. Averaged to one degree they were up to 4.6°C off, at Quito. So each city carries its own correction. A point clicked away from a listed city has none, which can move an estimate by about 2% in mountains.
 
 Each city's yearly figure is for one kilowatt at its best fixed angle, with 14% losses, from the same model (`scripts/citysun.ts`). A test checks that they agree.
+
+## Small towns and states
+
+`public/towns.json` lists 19,993 US places. Adding them makes a town easier to find. It does not make the sunlight finer: NASA's figure still covers a one-degree square, about 60 miles, so towns close together share it. Small differences between them come from latitude and temperature.
+
+A state's yearly figure is the average over its listed places, weighted by people. "Worth up to" multiplies that by the state's average home price for one month. It assumes the home uses every kWh itself. It ignores the cost of the panels, and any lower rate a utility pays for power sent back, so it is a ceiling and not a forecast.
 
 ## Clear-sky layer
 
@@ -100,7 +108,43 @@ The first eight cities showed that cloudy places read too high. The weak-light a
 
 PVWatts is a model too. Agreeing with it is not proof of being right.
 
-It looked at first as if cloudy places read high. Seven more cities showed that this is wrong: cloudy Berlin is almost exact, and Nairobi is 11% high. In Nairobi and London the gap is in NASA's sunlight. PVWatts gave no answer for São Paulo.
+It looked at first as if cloudy places read high. Seven more cities showed that this is wrong: cloudy Berlin is almost exact, and Nairobi is 11% high. PVWatts gave no answer for São Paulo.
+
+### Sunlight by itself
+
+"Light alone" above still depends on Sunledger's own step from flat ground to a tilted panel. `validation/ground.ts` removes that step. It asks PVWatts for a panel lying flat, which gives the sunlight on level ground in its weather files. That is compared with NASA's all-sky sunlight on level ground. Both are in kWh/m² a day, averaged over the year.
+
+| City | NASA POWER | PVWatts | Gap in sunlight | Gap in the finished estimate |
+|---|---|---|---|---|
+| Nairobi | 5.82 | 5.29 | +10% | +11% |
+| London | 2.94 | 2.73 | +8% | +9% |
+| Sammamish, Washington | 3.42 | 3.21 | +6% | +11% |
+| Cape Town | 5.56 | 5.29 | +5% | +2% |
+| Los Angeles | 5.64 | 5.40 | +4% | +3% |
+| Salt Lake City | 4.80 | 4.72 | +2% | +5% |
+| Portland, Oregon | 3.67 | 3.62 | +2% | +4% |
+| Phoenix | 5.85 | 5.80 | +1% | 0% |
+| Spokane | 3.84 | 3.85 | 0% | -1% |
+| Denver | 4.86 | 4.88 | -1% | 0% |
+| Berlin | 2.84 | 2.85 | -1% | 0% |
+| Madrid | 4.70 | 4.73 | -1% | +1% |
+| New York | 3.92 | 3.96 | -1% | -3% |
+| Vancouver | 3.22 | 3.29 | -2% | -1% |
+| Minneapolis | 3.86 | 3.95 | -2% | -3% |
+| Atlanta | 4.51 | 4.62 | -2% | -1% |
+| Sydney | 4.65 | 4.77 | -2% | -5% |
+| Houston | 4.65 | 4.79 | -3% | -4% |
+| Tokyo | 3.89 | 4.01 | -3% | -4% |
+| Delhi | 4.89 | 5.05 | -3% | 0% |
+| Chicago | 3.84 | 3.97 | -3% | -6% |
+| San Francisco | 4.74 | 4.92 | -4% | -4% |
+| Miami | 5.01 | 5.21 | -4% | -7% |
+| Ile-Ife, Nigeria | 4.58 | 4.83 | -5% | -3% |
+| Boston | 3.81 | 4.07 | -6% | -5% |
+
+The typical gap in sunlight is 3%. In Nairobi and London, most of the gap in the finished estimate is there before Sunledger's panel model starts. In Sammamish about half is.
+
+Two limits. NASA's figures average 2001 to 2025, while PVWatts builds one typical year from a different satellite record (NSRDB). And both are estimates, so this shows where they differ, not which is right. That needs ground stations.
 
 PVGIS, the European Commission's calculator, was offline when this was written, so it has not been compared.
 

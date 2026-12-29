@@ -4,174 +4,249 @@
   "new": false,
   "ours": 1139,
   "pvwatts": 1022,
-  "gap": 11.4
+  "gap": 11.4,
+  "sun": 3.42,
+  "sunPvwatts": 3.21,
+  "sunGap": 6.3
  },
  {
   "name": "Portland, Oregon",
   "new": false,
   "ours": 1203,
   "pvwatts": 1153,
-  "gap": 4.3
+  "gap": 4.3,
+  "sun": 3.67,
+  "sunPvwatts": 3.62,
+  "sunGap": 1.5
  },
  {
   "name": "San Francisco",
   "new": false,
   "ours": 1534,
   "pvwatts": 1592,
-  "gap": -3.6
+  "gap": -3.6,
+  "sun": 4.74,
+  "sunPvwatts": 4.92,
+  "sunGap": -3.7
  },
  {
   "name": "Phoenix",
   "new": false,
   "ours": 1784,
   "pvwatts": 1788,
-  "gap": -0.2
+  "gap": -0.2,
+  "sun": 5.85,
+  "sunPvwatts": 5.8,
+  "sunGap": 0.8
  },
  {
   "name": "Denver",
   "new": false,
   "ours": 1648,
   "pvwatts": 1647,
-  "gap": 0.1
+  "gap": 0.1,
+  "sun": 4.86,
+  "sunPvwatts": 4.88,
+  "sunGap": -0.6
  },
  {
   "name": "Minneapolis",
   "new": false,
   "ours": 1340,
   "pvwatts": 1385,
-  "gap": -3.2
+  "gap": -3.2,
+  "sun": 3.86,
+  "sunPvwatts": 3.95,
+  "sunGap": -2.2
  },
  {
   "name": "Miami",
   "new": false,
   "ours": 1446,
   "pvwatts": 1552,
-  "gap": -6.8
+  "gap": -6.8,
+  "sun": 5.01,
+  "sunPvwatts": 5.21,
+  "sunGap": -3.9
  },
  {
   "name": "New York",
   "new": false,
   "ours": 1282,
   "pvwatts": 1323,
-  "gap": -3.1
+  "gap": -3.1,
+  "sun": 3.92,
+  "sunPvwatts": 3.96,
+  "sunGap": -1.1
  },
  {
   "name": "Vancouver",
   "new": true,
   "ours": 1076,
   "pvwatts": 1090,
-  "gap": -1.3
+  "gap": -1.3,
+  "sun": 3.22,
+  "sunPvwatts": 3.29,
+  "sunGap": -2.1
  },
  {
   "name": "Spokane",
   "new": true,
   "ours": 1283,
   "pvwatts": 1297,
-  "gap": -1.1
+  "gap": -1.1,
+  "sun": 3.84,
+  "sunPvwatts": 3.85,
+  "sunGap": -0.3
  },
  {
   "name": "Boston",
   "new": true,
   "ours": 1276,
   "pvwatts": 1343,
-  "gap": -5
+  "gap": -5,
+  "sun": 3.81,
+  "sunPvwatts": 4.07,
+  "sunGap": -6.4
  },
  {
   "name": "Chicago",
   "new": true,
   "ours": 1259,
   "pvwatts": 1342,
-  "gap": -6.2
+  "gap": -6.2,
+  "sun": 3.84,
+  "sunPvwatts": 3.97,
+  "sunGap": -3.2
  },
  {
   "name": "Houston",
   "new": true,
   "ours": 1378,
   "pvwatts": 1428,
-  "gap": -3.5
+  "gap": -3.5,
+  "sun": 4.65,
+  "sunPvwatts": 4.79,
+  "sunGap": -3
  },
  {
   "name": "Atlanta",
   "new": true,
   "ours": 1405,
   "pvwatts": 1421,
-  "gap": -1.1
+  "gap": -1.1,
+  "sun": 4.51,
+  "sunPvwatts": 4.62,
+  "sunGap": -2.2
  },
  {
   "name": "Salt Lake City",
   "new": true,
   "ours": 1602,
   "pvwatts": 1523,
-  "gap": 5.2
+  "gap": 5.2,
+  "sun": 4.8,
+  "sunPvwatts": 4.72,
+  "sunGap": 1.9
  },
  {
   "name": "Los Angeles",
   "new": true,
   "ours": 1753,
   "pvwatts": 1705,
-  "gap": 2.8
+  "gap": 2.8,
+  "sun": 5.64,
+  "sunPvwatts": 5.4,
+  "sunGap": 4.5
  },
  {
   "name": "London",
   "new": true,
   "ours": 1010,
   "pvwatts": 925,
-  "gap": 9.2
+  "gap": 9.2,
+  "sun": 2.94,
+  "sunPvwatts": 2.73,
+  "sunGap": 7.7
  },
  {
   "name": "Madrid",
   "new": true,
   "ours": 1522,
   "pvwatts": 1511,
-  "gap": 0.7
+  "gap": 0.7,
+  "sun": 4.7,
+  "sunPvwatts": 4.73,
+  "sunGap": -0.7
  },
  {
   "name": "Berlin",
   "new": true,
   "ours": 953,
   "pvwatts": 957,
-  "gap": -0.4
+  "gap": -0.4,
+  "sun": 2.84,
+  "sunPvwatts": 2.85,
+  "sunGap": -0.6
  },
  {
   "name": "Ile-Ife, Nigeria",
   "new": true,
   "ours": 1201,
   "pvwatts": 1243,
-  "gap": -3.4
+  "gap": -3.4,
+  "sun": 4.58,
+  "sunPvwatts": 4.83,
+  "sunGap": -5.1
  },
  {
   "name": "Nairobi",
   "new": true,
   "ours": 1401,
   "pvwatts": 1264,
-  "gap": 10.8
+  "gap": 10.8,
+  "sun": 5.82,
+  "sunPvwatts": 5.29,
+  "sunGap": 10
  },
  {
   "name": "Cape Town",
   "new": true,
   "ours": 1706,
   "pvwatts": 1664,
-  "gap": 2.5
+  "gap": 2.5,
+  "sun": 5.56,
+  "sunPvwatts": 5.29,
+  "sunGap": 5.1
  },
  {
   "name": "Delhi",
   "new": true,
   "ours": 1435,
   "pvwatts": 1442,
-  "gap": -0.5
+  "gap": -0.5,
+  "sun": 4.89,
+  "sunPvwatts": 5.05,
+  "sunGap": -3.1
  },
  {
   "name": "Tokyo",
   "new": true,
   "ours": 1259,
   "pvwatts": 1307,
-  "gap": -3.7
+  "gap": -3.7,
+  "sun": 3.89,
+  "sunPvwatts": 4.01,
+  "sunGap": -3
  },
  {
   "name": "Sydney",
   "new": true,
   "ours": 1446,
   "pvwatts": 1520,
-  "gap": -4.9
+  "gap": -4.9,
+  "sun": 4.65,
+  "sunPvwatts": 4.77,
+  "sunGap": -2.5
  }
 ]

@@ -66,7 +66,7 @@ describe('asking Claude', () => {
     expect(sample.mock.calls[0][0]).toHaveLength(3);
   });
   it('tells Claude when a place is unknown', async () => {
-    await expect(setup().tools[2].execute({ place: 'Zzyzxville' })).rejects.toThrow(/No city/);
+    await expect(setup().tools[2].execute({ place: 'Zzyzxville' })).rejects.toThrow(/No listed place/);
   });
 });
 

@@ -1,10 +1,10 @@
 /** A satellite globe: real day and night, a data layer, borders and pins. */
 import * as THREE from 'three';
-import { around, LAND, LIGHTS, picture } from './imagery';
+import { again, around, LAND, LIGHTS, picture } from './imagery';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 export interface Pin { lat: number; lon: number; text: string; main?: boolean }
-export interface Dot { lat: number; lon: number; name: string; people: number; color: [number, number, number] }
+export interface Dot { lat: number; lon: number; name: string; people: number; color: [number, number, number]; /** Shown only close up. */ small?: boolean }
 export interface Paint { (ctx: CanvasRenderingContext2D, w: number, h: number): void }
 
 const RAD = Math.PI / 180;
@@ -46,7 +46,7 @@ void main(){
 }`;
 const AIR = `uniform vec3 sun; uniform float layer; varying vec3 n; varying vec3 p; void main(){ float t=clamp(-dot(n,normalize(cameraPosition-p))/.38,0.,1.); float s=mix(.12+.88*smoothstep(-.35,.45,dot(n,sun)),.62,layer); float a=t*t*t*s*.62; gl_FragColor=vec4(vec3(.30,.55,1.)*a,a); }`;
 
-const DOT_V = `attribute vec3 tint; attribute float big; uniform float dist, scale, show; varying vec3 k; varying float a; void main(){ k=tint; float near=clamp((3.6-dist)/2.4,0.,1.); a=show*mix(.7+.3*big, 1., near); vec4 p=modelViewMatrix*vec4(position,1.); gl_PointSize=scale*(2.2+4.2*big*big+near*(2.2+4.*big)); gl_Position=projectionMatrix*p; }`;
+const DOT_V = `attribute vec3 tint; attribute float big; uniform float dist, scale, show; varying vec3 k; varying float a; void main(){ k=tint; float near=clamp((3.6-dist)/2.4,0.,1.), b=max(big,0.); a=big<-.5 ? .8*smoothstep(1.75,1.35,dist) : show*mix(.7+.3*b, 1., near); vec4 p=modelViewMatrix*vec4(position,1.); gl_PointSize=scale*(big<-.5 ? 3.2 : 2.2+4.2*b*b+near*(2.2+4.*b)); gl_Position=projectionMatrix*p; }`;
 const DOT_F = `varying vec3 k; varying float a; void main(){ float r=length(gl_PointCoord-.5)*2.; float s=1.-smoothstep(.55,1.,r); if (s*a<.02) discard; gl_FragColor=vec4(k*(1.+.35*(1.-r)),s*a); }`;
 
 export class Globe {
@@ -111,12 +111,13 @@ export class Globe {
   private dotAt(p: { lat: number; lon: number }, px: number): number {
     if (!this.dots || !(this.dotsShown > 0.5 || this.camera.position.length() < 1.6)) return -1;
     const v = toVector(p.lat, p.lon), reach = Math.cos((px * 2 * (this.camera.position.length() - 1) * Math.tan(19 * RAD)) / Math.max(1, this.box.clientHeight));
-    return this.dots.at.findIndex((a) => a.dot(v) > reach);
+    const far = this.camera.position.length() > 1.55, list = this.dots.list;
+    return this.dots.at.findIndex((a, i) => a.dot(v) > reach && !(far && list[i].small));
   }
   /** Every city as a point of light, largest first. */
   setDots(list: Dot[]) {
     const n = list.length, g = new THREE.BufferGeometry(), spot = new Float32Array(n * 3), tint = new Float32Array(n * 3), big = new Float32Array(n), at = list.map((d) => toVector(d.lat, d.lon));
-    list.forEach((d, i) => { const j = n - 1 - i; at[i].clone().multiplyScalar(1.0012).toArray(spot, j * 3); tint.set(d.color.map((c) => c / 255), j * 3); big[j] = Math.min(1, Math.max(0, (Math.log10(d.people) - 4.7) / 2.6)); });
+    list.forEach((d, i) => { const j = n - 1 - i; at[i].clone().multiplyScalar(1.0012).toArray(spot, j * 3); tint.set(d.color.map((c) => c / 255), j * 3); big[j] = d.small ? -1 : Math.min(1, Math.max(0, (Math.log10(d.people) - 4.7) / 2.6)); });
     g.setAttribute('position', new THREE.BufferAttribute(spot, 3)); g.setAttribute('tint', new THREE.BufferAttribute(tint, 3)); g.setAttribute('big', new THREE.BufferAttribute(big, 1));
     const mesh = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { dist: { value: 3 }, scale: { value: this.renderer.getPixelRatio() }, show: { value: 0 } }, vertexShader: DOT_V, fragmentShader: DOT_F, transparent: true, depthWrite: false }));
     if (this.dots) this.scene.remove(this.dots.mesh);
@@ -128,7 +129,7 @@ export class Globe {
   dive(lat: number, lon: number) {
     const turn = ++this.asked, box = around(lat, lon, 4), px = Math.min(this.renderer.capabilities.maxTextureSize, innerWidth < 800 ? 768 : 1280);
     this.down(lat, lon, 1.3);
-    const get = (layer: string) => new THREE.TextureLoader().loadAsync(picture(layer, box, px));
+    const get = (layer: string) => again(() => new THREE.TextureLoader().loadAsync(picture(layer, box, px)), () => turn === this.asked && !this.stopped);
     Promise.all([get(LAND), get(LIGHTS)]).then(([day, night]) => {
       if (turn !== this.asked || this.stopped) { day.dispose(); night.dispose(); return; }
       for (const t of [day, night]) { t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; }
@@ -150,7 +151,7 @@ export class Globe {
     if (d > 2.3) return;
     const dir = this.camera.position.clone().normalize(), w = this.box.clientWidth, h = this.box.clientHeight, taken: [number, number, number][] = this.pins.map((p) => { const v = p.at.clone().project(this.camera); return [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h, 20 + p.pin.text.length * 8]; });
     for (let i = 0; i < this.dots.list.length && this.towns.length < (w < 700 ? 12 : 26); i++) {
-      const a = this.dots.at[i]; if (a.dot(dir) < 1 / d + 0.02 * (d - 1)) continue;
+      const a = this.dots.at[i]; if (d > 1.4 && this.dots.list[i].small) break; if (a.dot(dir) < 1 / d + 0.02 * (d - 1)) continue;
       const v = a.clone().project(this.camera); if (Math.abs(v.x) > 0.98 || Math.abs(v.y) > 0.96) continue;
       const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h, half = 10 + this.dots.list[i].name.length * 3.6;
       if (taken.some((t) => Math.abs(t[1] - y) < 22 && Math.abs(t[0] - x) < t[2] + half)) continue;
