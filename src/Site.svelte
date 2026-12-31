@@ -136,7 +136,7 @@
     </section>
   </main>
 
-  <footer><p>Made by Samuel Adeniyi. The code was written with Claude, an AI made by Anthropic.</p><p>Independent student work. NASA and Google have not reviewed or endorsed it. Sunlight and pictures: NASA POWER, Blue Marble, Black Marble and GIBS. Cities: GeoNames. Borders: Natural Earth. State electricity prices: US Energy Information Administration.</p></footer>
+  <footer><p>Made by Samuel Adeniyi. The code was written with Claude, an AI made by Anthropic.</p><p>An independent student project, not a NASA or Google product. NASA’s POWER team answered Samuel’s questions about why some cities read high. Sunlight and pictures: NASA POWER, Blue Marble, Black Marble and GIBS. Cities: GeoNames. Borders: Natural Earth. State electricity prices: US Energy Information Administration.</p></footer>
 </div>
 
 <style>

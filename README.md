@@ -86,4 +86,4 @@ What you type stays in your browser, and so do the sums. Close-up pictures load 
 
 ## Credits
 
-Directed by Samuel Adeniyi, a high school student. The code was written with Claude, an AI assistant made by Anthropic. MIT licence for the code; the data keeps its own terms, listed in METHOD.md. NASA and Google have not reviewed or endorsed this project.
+Directed by Samuel Adeniyi, a high school student. The code was written with Claude, an AI assistant made by Anthropic. MIT licence for the code; the data keeps its own terms, listed in METHOD.md. This is an independent student project, not a NASA or Google product. NASA's POWER team answered Samuel's questions about why some cities read high.

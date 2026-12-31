@@ -296,7 +296,7 @@
         <p>We also compared it with <a href="https://pvwatts.nlr.gov">PVWatts</a>, the US government’s calculator, in 25 cities on five continents. In 22 it was within 7%. It read 11% high in Sammamish, near Seattle, and in Nairobi, and 9% high in London. To see why, we compared sunlight on flat ground, before any panel is involved. There, NASA’s figure is already 10% above the one PVWatts uses in Nairobi, 8% in London and 6% in Sammamish. So most of the first two gaps is there before Sunledger’s own steps begin, but only about half of Sammamish’s. The two also cover different years, and both are worked out from satellites, so neither is proof.</p>
         <p>The clear-sky outline on the City tab is calculated from haze and elevation maps. Sunlight, estimates and city colours all use NASA’s record, which includes cloud.</p>
         <p>AI never does the arithmetic. In the version on claude.ai, Claude reads questions and calls the same tested calculator you see here.</p>
-        <h2>Who made it</h2><p>Made by Samuel Adeniyi, a high school student. The code was written with Claude, made by Anthropic. This is independent work. NASA and Google have not reviewed or endorsed it.</p>
+        <h2>Who made it</h2><p>Made by Samuel Adeniyi, a high school student. The code was written with Claude, made by Anthropic. This is an independent student project, not a NASA or Google product. NASA’s POWER team answered Samuel’s questions about why some cities read high.</p>
         <p class="soft">Earth images: NASA Blue Marble and Black Marble. Borders: Natural Earth. Cities and towns: GeoNames. State electricity prices: US Energy Information Administration. Close-ups: NASA GIBS.</p>
       {/if}
     </div>
