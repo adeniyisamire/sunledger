@@ -292,6 +292,24 @@ test('asks again when NASA drops a picture', async ({ page }) => {
   await expect.poll(() => page.locator('figure img').evaluate((i: HTMLImageElement) => i.naturalWidth), { timeout: 15000 }).toBeGreaterThan(300);
 });
 
+test('never shows one city’s lights under another city’s name', async ({ page }) => {
+  // Pictures arrive until the search. Later ones are left hanging.
+  let hang = false;
+  await page.route(/gibs\.earthdata/, (r) => {
+    if (!r.request().url().includes('WIDTH=720')) return r.abort();
+    if (!hang) return r.fulfill({ path: 'public/lights/seattle.jpg' });
+  });
+  await page.goto('/#globe');
+  const width = () => page.locator('figure img').evaluate((i: HTMLImageElement) => i.naturalWidth);
+  await expect.poll(width).toBe(480);
+  hang = true;
+  const old = (await page.locator('figure img').elementHandle())!;
+  await page.getByLabel('City, or latitude').fill('ile-ife'); await page.keyboard.press('Enter');
+  await expect(page.locator('.body h1')).toHaveText('Ile-Ife');
+  // A browser keeps drawing the old picture until the new one arrives, so the old element must be gone.
+  expect(await old.evaluate((i) => i.isConnected)).toBe(false);
+});
+
 test('@live NASA’s close-up pictures load in a real browser', async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => ((window as any).SUNLEDGER_TEST = true));

@@ -33,7 +33,7 @@
 <h1>{place1}</h1>
 <p class="soft where">{[!plain && place.name.includes(',') ? place.name.split(',')[1].trim() : '', place.region && place.region !== place1 ? place.region : '', countryName(place.iso)].filter(Boolean).join(', ')}</p>
 
-{#if online && broken !== shot}<figure>{#if waiting}<div class="wait">Asking NASA for the picture again…</div>{:else}<img src={shot} alt="City lights around {place1} from space at night" width="720" height="720" onerror={retry} />{/if}<figcaption>City lights around {place1}, from space. NASA Black Marble, 2016. About {distance(155)} across.</figcaption></figure>{/if}
+{#if online && broken !== shot}<figure>{#if waiting}<div class="wait">Asking NASA for the picture again…</div>{:else}{#key shot}<img src={shot} alt="City lights around {place1} from space at night" width="720" height="720" onerror={retry} />{/key}{/if}<figcaption>City lights around {place1}, from space. NASA Black Marble, 2016. About {distance(155)} across.</figcaption></figure>{/if}
 
 <h2 class="verdict">{standing(rank)}</h2>
 <p>Two or three panels here could make about {sameAs(perKw)}. {same(rank)}</p>
